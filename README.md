@@ -1,15 +1,43 @@
 # InlayKit
 
-InlayKit is a C++20 widget library for desktop editors. It includes property
-fields you can drag to adjust, trees and asset browsers that draw only the
-visible rows, and canvases for timelines, curves and previews.
+InlayKit is a C++20 widget library for desktop editors. It grew out of work
+on BoneFlow, a 2D animation editor.
 
-The [audio catalog](examples/catalog/Main.cpp) is a small example. Pick a clip,
-drag its gain slider, then press Esc before you let go. The number and waveform
-both return to their starting values. The slider and the text field share one
-value, and the application decides when to save it.
+[Gallery](#component-gallery) · [Examples](#try-it-on-windows) · [Integration guide](docs/integration.md)
 
-![InlayKit's layout playground with a hierarchy, a viewport, a property panel and a curve editor](docs/playground.png)
+![BoneFlow in Rig mode, showing a red fox with its mesh and bones between the hierarchy and inspector](docs/boneflow-rig.png)
+
+## Component gallery
+
+The [gallery](examples/showcase/Gallery.cpp) runs without BoneFlow.
+Select an image to see it at full size.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/control-states.png"><img src="docs/control-states.png" width="100%" alt="Buttons, a text field, a switch and a tab in four interaction states, with Chinese labels"></a><br>
+      <strong>Control states</strong><br>
+      Compare buttons, switches and tabs in four states.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/property-fields.png"><img src="docs/property-fields.png" width="100%" alt="Numeric and vector fields, an asset picker and a slider in the light theme"></a><br>
+      <strong>Property editors</strong><br>
+      Type a value or drag the slider to adjust it.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/asset-browser.png"><img src="docs/asset-browser.png" width="100%" alt="Asset thumbnails with a view selector and a search field"></a><br>
+      <strong>Asset browser</strong><br>
+      Filter 10,000 items without losing your selection.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/timeline-curve.png"><img src="docs/timeline-curve.png" width="100%" alt="Timeline keys and a blue curve aligned under the same orange playhead"></a><br>
+      <strong>Timeline and curve</strong><br>
+      Scrub the timeline and adjust the easing.
+    </td>
+  </tr>
+</table>
 
 ## Try it on Windows
 
@@ -36,12 +64,23 @@ their SHA-256 hashes and builds under `build/`. Run either example from there:
 ```
 
 In the gallery, click **English** in the top right to switch languages. Try
-**Menus & assets** to browse 10,000 items. The catalog uses 96 simulated
-recordings. It doesn't open audio files or play sound.
+**Menus & assets** to browse 10,000 items.
 
-The gallery draws its preview with the canvas API. For the 3D mesh shown
-above, put `dxc` with SPIR-V support on `PATH`, build with `-ShowcaseOnly`
-and run **Layout Playground.cmd**. Neither of the other examples needs DXC.
+In the [audio catalog](examples/catalog/Main.cpp), pick a clip and drag its
+gain slider. Press Esc before you let go. The number and waveform both
+return to their starting values. The catalog uses 96 simulated recordings
+and doesn't play audio.
+
+<details>
+<summary>Layout Playground: 3D viewport and curve editor</summary>
+
+![InlayKit's layout playground with a 3D mesh, a property panel and a curve editor](docs/playground.png)
+
+To run the 3D example, put `dxc` with SPIR-V support on `PATH`, build with
+`-ShowcaseOnly` and run **Layout Playground.cmd**. Neither the gallery nor
+the catalog needs DXC.
+
+</details>
 
 ## Use it in an editor
 
@@ -92,4 +131,8 @@ change focus or type while it runs.
 
 ## License
 
-[MIT](LICENSE). See [third-party notices](NOTICE.md) for the dependencies.
+InlayKit is released under the [MIT License](LICENSE).
+See [third-party notices](NOTICE.md) for the dependencies.
+
+The BoneFlow screenshot and the fox artwork shown in it are not covered by
+InlayKit's MIT license.
