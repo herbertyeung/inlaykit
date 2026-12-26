@@ -1,0 +1,25 @@
+#head { top:0; left:0; right:0; height:62dp; background-color:var(--chrome); }
+#brand { top:16dp; left:24dp; font-size:22dp; font-weight:bold; color:var(--accent); }
+#head button { top:17dp; width:92dp; }
+#view { left:164dp; }
+#language { right:228dp; }
+#theme { right:126dp; }
+#density { right:16dp; width:100dp; }
+#library, #middle, #inspector { top:76dp; bottom:14dp; }
+#library { left:14dp; width:184dp; }
+#middle { left:210dp; right:320dp; }
+#inspector { right:14dp; width:294dp; }
+.label { left:18dp; top:20dp; font-weight:bold; color:var(--accent); }
+#folders { top:60dp; bottom:14dp; left:8dp; right:8dp; }
+#query { left:16dp; top:16dp; width:56%; }
+#mode { right:16dp; top:16dp; width:30%; }
+#clips { left:12dp; top:58dp; right:10dp; bottom:48dp; }
+#summary { left:18dp; bottom:16dp; }
+#clip { left:18dp; top:60dp; font-weight:bold; font-size:var(--title); }
+#meta { left:18dp; top:94dp; }
+#wave { top:134dp; height:122dp; left:18dp; right:18dp; background-color:var(--section); cursor:default; tab-index:none; }
+#gainTitle { top:292dp; left:18dp; }
+#gain { top:286dp; right:18dp; width:82dp; }
+#slider { left:18dp; right:18dp; height:28dp; top:321dp; }
+#reset { top:370dp; left:18dp; width:130dp; }
+#hint { bottom:20dp; left:18dp; right:18dp; white-space:normal; }

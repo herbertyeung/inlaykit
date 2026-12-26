@@ -1,0 +1,41 @@
+if(NOT EXISTS "${backends}/RmlUi_Renderer_SDL_GPU.cpp")
+    message(FATAL_ERROR "KIT_HOST needs RmlUi 6.3 backend sources. Set KIT_RML or disable KIT_HOST.")
+endif()
+# Use application-owned textures only. Drop the sample file loader and its SDL_image dependency.
+file(READ "${backends}/RmlUi_Renderer_SDL_GPU.cpp" gpu)
+string(REPLACE "#include <SDL3_image/SDL_image.h>" "" gpu "${gpu}")
+string(FIND "${gpu}" "TextureHandle RenderInterface_SDL_GPU::LoadTexture" start)
+string(FIND "${gpu}" "TextureHandle RenderInterface_SDL_GPU::GenerateTexture" end)
+if(start LESS 0 OR end LESS start)
+    message(FATAL_ERROR "Review SDL GPU backend version")
+endif()
+string(SUBSTRING "${gpu}" 0 ${start} before)
+string(SUBSTRING "${gpu}" ${end} -1 after)
+file(CONFIGURE OUTPUT "GpuBackend.cpp" CONTENT
+"// Modified RmlUi 6.3 SDL GPU backend: no external image files.
+@before@
+TextureHandle RenderInterface_SDL_GPU::LoadTexture(Vector2i&, const String&) { return 0; }
+@after@" @ONLY)
+add_library(kit_backend OBJECT "${backends}/RmlUi_Platform_SDL.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/GpuBackend.cpp")
+target_compile_definitions(kit_backend PUBLIC RMLUI_SDL_VERSION_MAJOR=3)
+target_link_libraries(kit_backend PUBLIC RmlUi::Core SDL3::SDL3 ${CMAKE_DL_LIBS})
+target_include_directories(kit_backend PUBLIC "${backends}")
+target_compile_features(kit_backend PUBLIC cxx_std_20)
+add_library(kit_host STATIC src/Host.cpp src/Router.cpp src/interaction/Gestures.cpp
+    src/Menu.cpp src/ItemView.cpp $<TARGET_OBJECTS:kit_backend>)
+target_sources(kit_host PRIVATE src/backends/SdlGpu.cpp)
+if(KIT_GL3)
+    target_sources(kit_backend PRIVATE "${backends}/RmlUi_Renderer_GL3.cpp")
+    target_sources(kit_host PRIVATE src/backends/Gl3.cpp)
+    target_compile_definitions(kit_host PRIVATE KIT_GL3)
+endif()
+add_library(InlayKit::Host ALIAS kit_host)
+add_library(EditorKit::Host ALIAS kit_host)
+set_target_properties(kit_host PROPERTIES EXPORT_NAME Host)
+target_include_directories(kit_host PRIVATE "${backends}")
+target_compile_definitions(kit_host PRIVATE RMLUI_SDL_VERSION_MAJOR=3)
+target_link_libraries(kit_host PUBLIC editor_kit SDL3::SDL3 PRIVATE ${CMAKE_DL_LIBS})
+if(MSVC)
+    target_compile_options(kit_host PRIVATE /utf-8 /W4 /permissive-)
+endif()

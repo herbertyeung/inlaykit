@@ -1,0 +1,110 @@
+<rml>
+<head>
+<title>InlayKit</title>
+<link type="text/rcss" href="Tokens.rcss"/>
+<link type="text/rcss" href="Widgets.rcss"/>
+<link type="text/rcss" href="Showcase.rcss"/>
+<link type="text/rcss" href="Gallery.rcss"/>
+<link type="text/rcss" href="Studio.rcss"/>
+<link type="text/rcss" href="Custom.rcss"/>
+</head>
+<body>
+<div id="header" class="panel">
+  <canvas id="mark"/><div id="brand">InlayKit</div>
+  <button id="galleryTab" class="tab"/><button id="layoutTab" class="tab"/>
+  <button id="menu" access="V"/><button id="style"/><button id="dpi"/><button id="theme"/><button id="lang"/>
+</div>
+<div id="gallery" class="page">
+  <div id="catalog" class="panel">
+    <div id="catalogTitle" class="muted"/>
+    <button id="basicTab" class="nav"/>
+    <button id="fieldTab" class="nav"/>
+    <button id="canvasTab" class="nav"/>
+    <button id="panelTab" class="nav"/>
+    <button id="desktopTab" class="nav"/>
+    <div class="muted" id="styleTitle"/>
+    <div id="swatches"><canvas id="palette"/></div>
+    <button id="refreshStyle"/>
+  </div>
+  <div id="sheet" class="panel">
+    <div id="groupTitle"/><div id="subtitle" class="muted"/>
+    <div id="matrix"/>
+    <div id="desktopPage">
+      <button id="demoFile" class="flat" access="F"/><button id="demoEdit" class="flat" access="E"/><button id="demoView" class="flat" access="W"/>
+      <button id="viewMode"/><input id="itemSearch" type="text" maxlength="64"/>
+      <canvas id="itemArea"/><div id="itemSummary" class="muted"/><div id="dropZone"/>
+    </div>
+    <div id="lab">
+      <div id="tryTitle" class="label"/><div id="feedback" class="muted"/>
+      <div id="basicPage" class="example">
+        <input id="tryInput" type="text" value="InlayKit" maxlength="24"/>
+        <button id="tryButton" class="primary"/><button id="tryToggle"/>
+        <button id="tryOff" disabled="disabled"/>
+        <button id="tryCombo"/><div class="muted" id="comboHint"/>
+      </div>
+      <div id="fieldPage" class="example">
+        <div id="tryXYZ" class="muted">X  /  Y  /  Z</div><input id="tx" type="text"/><input id="ty" type="text"/><input id="tz" type="text"/>
+      <canvas id="tryDrag" class="grip"/><div id="tryNumber" class="muted"/><input id="tn" type="text"/>
+      <button id="tryAsset"><canvas id="tryChip"/><div id="tryFinish"/></button><button id="tryApply" class="primary"/>
+      <canvas id="tryRange"/><canvas id="tryDial"/><canvas id="trySwitch"/><div id="rangeNote" class="muted"/>
+      </div>
+      <div id="canvasPage" class="example">
+        <canvas id="tryTree"/><canvas id="tryTime"/><canvas id="tryCurve"/><canvas id="tryViewport"/>
+      </div>
+      <div id="panelPage" class="example">
+        <div id="sampleCenter"><button id="tryA" class="tab"/><button id="tryB" class="tab"/>
+          <div id="tryAPage"><button id="tryDialog"/><button id="tryMenu"/></div>
+          <div id="tryBPage"><button id="tryWorkspace" class="primary"/></div></div>
+        <canvas id="trySplit"/><div id="sampleDock"><button id="tryDock"/></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="playground" class="page">
+<div id="browser" class="panel">
+  <div id="hierarchy" class="label"/><div id="count" class="accent"/>
+  <canvas id="tree"/><button id="size"/>
+</div>
+<div id="workspace">
+  <div id="center">
+    <div id="stage" class="panel">
+      <canvas id="preview"/>
+      <div id="title" class="label"/><div id="stats" class="muted"/>
+      <div id="hint" class="muted"/>
+    </div>
+    <canvas id="horizontal"/>
+    <div id="strip" class="panel">
+      <button id="timeTab" class="tab"/><button id="curveTab" class="tab"/>
+      <button class="primary" id="play"/><canvas id="time"/><canvas id="curve"/><div id="phase"/>
+    </div>
+  </div>
+  <canvas id="split"/>
+  <div id="panel" class="panel">
+    <canvas id="grip"/><div id="props" class="label"/><button id="dock"/>
+    <div id="form">
+      <div id="object" class="accent"/>
+      <div id="nameTitle" class="muted"/><input id="name" type="text" maxlength="36"/>
+      <div id="posTitle" class="muted"/>
+      <input id="x" type="text"/><input id="y" type="text"/><input id="z" type="text"/>
+      <div id="scaleTitle" class="muted"/><input id="scale" type="text"/>
+      <div id="angleTitle" class="muted"/><input id="angle" type="text"/>
+      <div id="materialTitle" class="muted"/>
+      <button id="asset"><canvas id="sample"/><div id="assetName"/><div id="arrow">▼</div></button>
+      <button id="ghost"/><button class="primary" id="apply"/><button id="reset"/>
+      <div id="message" class="muted"/>
+    </div>
+  </div>
+</div>
+</div>
+<div id="footer"><div id="driver" class="muted"/><div id="fps" class="accent"/></div>
+<div id="assets" class="overlay hidden"><div class="pop" id="choices">
+  <button id="a0"><canvas id="c0"/>Lagoon</button>
+  <button id="a1"><canvas id="c1"/>Amber</button>
+  <button id="a2"><canvas id="c2"/>Orchid</button>
+</div></div>
+<div id="shade" class="overlay scrim hidden"><div id="dialog" class="pop">
+  <div id="question"/><div id="detail" class="muted"/>
+  <button id="cancel"/><button id="confirm" class="primary"/>
+</div></div>
+</body>
+</rml>

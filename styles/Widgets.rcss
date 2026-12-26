@@ -1,0 +1,45 @@
+/* Shared controls. Override the variables or add semantic classes last. */
+body { margin:0; width:100%; height:100%; overflow:hidden; font-family:studio; font-size:var(--bodySize); color:var(--text); background-color:var(--base); }
+div, canvas, input, button { display:block; position:absolute; box-sizing:border-box; white-space:nowrap; }
+canvas { overflow:hidden; cursor:pointer; tab-index:auto; }
+input, button { font-family:studio; font-size:var(--bodySize); color:var(--text); background-color:var(--button);
+    height:var(--control); line-height:24dp; border:1dp var(--border); border-radius:var(--radius); tab-index:auto; }
+input { padding:0 var(--pad); cursor:text; background-color:var(--field); }
+input selection { background-color:var(--accent); color:var(--onAccent); }
+button { text-align:center; cursor:pointer; }
+button:hover, input:hover { background-color:var(--hover); }
+button:active { background-color:var(--pressed); }
+button.primary { background-color:var(--accent); color:var(--onAccent); border-color:var(--accent); }
+button.primary:hover { background-color:var(--selected); color:var(--text); }
+button.flat,button.tab { background-color:transparent; border-color:transparent; color:var(--muted); }
+button.flat:hover,button.tab:hover { color:var(--text); background-color:var(--hover); }
+button.selected,button.chosen { color:var(--accent); background-color:var(--selected); border-color:var(--accent); }
+button.tab.selected { border-color:transparent; border-radius:0dp; border-bottom:2dp var(--accent); color:var(--accent); }
+button:focus-visible, input:focus,canvas:focus-visible { border-color:var(--accent); }
+input.invalid { border-color:var(--danger); background-color:var(--errorField); color:var(--danger); }
+input.keyed { border-color:var(--cursor); background-color:var(--keyed); }
+button:disabled,input:disabled,.disabled { opacity:0.45; cursor:default; }
+.icon { font-family:icons; }
+.panel { background-color:var(--panel); border-radius:var(--radius); overflow:hidden; }
+.muted { color:var(--muted); font-size:var(--small); }
+.accent { color:var(--accent); }
+.active-key { color:var(--cursor); }
+.tree-row { font-size:var(--bodySize); pointer-events:none; }
+.grip { cursor:resize; }
+.overlay { left:0; right:0; top:0; bottom:0; z-index:10; }
+.scrim { background-color:rgba(0,0,0,150); }
+.pop { background-color:var(--panel); border:1dp var(--border); border-radius:var(--radius); }
+.hidden { display:none; }
+.kitMenus { z-index:30; }
+.kitMenu { overflow:hidden; }
+.kitEntry { left:4dp; right:4dp; height:28dp; line-height:28dp; padding-left:26dp; border-radius:var(--radius); overflow:hidden; }
+.kitEntry.selected { background-color:var(--selected); color:var(--accent); }
+.kitHint { right:10dp; top:0; font-size:var(--small); color:var(--muted); }
+.kitMark { left:7dp; top:0; color:var(--accent); }
+.kitMark.icon { left:5dp; font-size:13dp; }
+.kitSeparator { left:9dp; right:9dp; height:1dp; background-color:var(--border); }
+input.numeric { cursor:ew-resize; }
+input.numeric:focus { cursor:text; }
+.kitItem { height:20dp; line-height:20dp; pointer-events:none; overflow:hidden; font-size:var(--small); }
+.kitBrowser { font-size:var(--small); }
+.kitDrag { z-index:32; pointer-events:none; background-color:var(--selected); border:1dp var(--accent); color:var(--text); padding:5dp 10dp; }

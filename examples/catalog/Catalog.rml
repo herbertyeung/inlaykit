@@ -1,0 +1,27 @@
+<rml>
+<head>
+<title>Field Notes</title>
+<link type="text/rcss" href="Tokens.rcss"/>
+<link type="text/rcss" href="Widgets.rcss"/>
+<link type="text/rcss" href="Catalog.rcss"/>
+</head>
+<body>
+<div id="head">
+  <div id="brand">Field Notes</div><button class="flat" id="view" access="V">View</button>
+  <button id="language">中文</button><button id="theme">Dark</button><button id="density">DPI · Auto</button>
+</div>
+<div id="library" class="panel">
+  <div class="label" id="foldersTitle"/><canvas id="folders"/>
+</div>
+<div id="middle" class="panel">
+  <input type="text" id="query" maxlength="60"/><button id="mode"/>
+  <canvas id="clips"/><div class="muted" id="summary"/>
+</div>
+<div id="inspector" class="panel">
+  <div id="clipTitle" class="label"/><div id="clip"/><div id="meta" class="muted"/>
+  <canvas id="wave"/>
+  <div id="gainTitle"/><input id="gain" class="numeric" type="text"/><canvas id="slider"/>
+  <button id="reset"/><div id="hint" class="muted"/>
+</div>
+</body>
+</rml>

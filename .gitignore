@@ -1,0 +1,15 @@
+/build/
+/.vs/
+/CMakeUserPresets.json
+*.user
+*.log
+*.dmp
+*.pdb
+*.obj
+*.ilk
+*.exe
+*.dll
+*.lib
+*.dxil
+*.spv
+__pycache__/

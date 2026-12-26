@@ -1,0 +1,122 @@
+.page { top:0; left:0; right:0; bottom:0; pointer-events:none; }
+.page > div { pointer-events:auto; }
+#header { z-index:4; }
+#mark { left:18dp; top:18dp; width:24dp; height:24dp; pointer-events:none; }
+#brand { left:52dp; top:16dp; font-size:19dp; }
+#header #galleryTab { left:165dp; width:112dp; }
+#header #layoutTab { left:281dp; width:128dp; }
+#header #menu { left:auto; right:351dp; width:78dp; }
+#header #style { right:253dp; width:90dp; }
+#header #dpi { right:166dp; width:79dp; }
+#header #theme { right:94dp; width:64dp; }
+#header #lang { right:12dp; width:74dp; }
+button.nav { background-color:transparent; border:0dp; color:var(--muted); }
+button.nav:hover { background-color:var(--hover); color:var(--text); }
+#catalog { top:64dp; left:0; width:184dp; bottom:34dp; }
+#catalogTitle { top:22dp; left:20dp; }
+button.nav { left:9dp; right:9dp; height:39dp; line-height:39dp; border-radius:5dp; text-align:left; padding-left:13dp; }
+button.nav.selected { background-color:var(--selected); color:var(--accent); }
+#basicTab { top:56dp; }
+#fieldTab { top:99dp; }
+#canvasTab { top:142dp; }
+#panelTab { top:185dp; }
+#desktopTab { top:228dp; }
+#desktopPage { left:24dp; right:24dp; top:104dp; bottom:22dp; }
+#demoFile,#demoEdit,#demoView { top:0; width:66dp; height:28dp; }
+#demoFile { left:0; } #demoEdit { left:68dp; } #demoView { left:136dp; }
+#viewMode { right:218dp; width:104dp; }
+#itemSearch { right:0; width:204dp; }
+#itemArea { left:0; right:0; top:42dp; bottom:68dp; background-color:var(--canvas); }
+#itemSummary { left:0; bottom:18dp; }
+#dropZone { right:0; bottom:0; width:60%; height:50dp; line-height:48dp; text-align:center; background-color:var(--section); border:1dp var(--border); color:var(--accent); overflow:hidden; }
+#tryDrag,#trySplit,#split { cursor:ew-resize; }
+#horizontal { cursor:ns-resize; }
+#styleTitle { bottom:106dp; left:20dp; }
+#swatches { bottom:70dp; left:20dp; width:144dp; height:22dp; }
+#palette { top:0; left:0; width:100%; height:100%; pointer-events:none; }
+#refreshStyle { left:14dp; right:14dp; bottom:18dp; }
+#sheet { left:188dp; right:0; top:64dp; bottom:34dp; }
+#groupTitle { top:22dp; left:28dp; font-size:24dp; font-weight:bold; }
+#subtitle { top:63dp; left:28dp; }
+#matrix { top:102dp; left:20dp; right:20dp; height:298dp; }
+.matrix-line { left:0; right:0; height:51dp; border-top:1dp var(--border); }
+.row-title { left:6dp; top:15dp; font-size:13dp; }
+.column { top:2dp; text-align:center; font-size:13dp; color:var(--muted); }
+.sample { top:9dp; pointer-events:none; text-align:center; height:32dp; font-size:13dp; line-height:30dp; tab-index:none; }
+div.sample,canvas.sample { background-color:var(--button); border:1dp var(--border); border-radius:var(--radius); }
+.sample.hover, .sample:hover { background-color:var(--hover); border-color:var(--dim); }
+.sample.pressed, .sample:active { background-color:var(--pressed); border-color:var(--dim); top:11dp; }
+button.primary.hover { background-color:var(--selected); color:var(--text); }
+button.primary.pressed { background-color:var(--pressed); color:var(--accent); }
+#matrix .sample.focused { border:2dp var(--accent); }
+#matrix .sample.disabled { opacity:0.37; }
+#matrix .sample.selected { color:var(--accent); background-color:var(--selected); border-color:var(--accent); }
+#matrix .sample.invalid { border-color:var(--danger); color:var(--danger); background-color:var(--errorField); }
+#lab { left:24dp; right:24dp; bottom:22dp; top:422dp; border:1dp var(--border); border-radius:var(--radius); background-color:var(--section); }
+#feedback { top:17dp; right:18dp; width:72%; height:23dp; text-align:right; overflow:hidden; }
+.example { left:18dp; right:18dp; top:57dp; bottom:18dp; }
+#tryInput { left:0; width:37%; }
+#tryButton { left:40%; width:18%; }
+#tryToggle { left:60%; width:18%; }
+#tryOff { left:80%; width:20%; opacity:.38; }
+#tryXYZ { left:0; }
+#tryCombo { left:0; width:37%; top:46dp; }
+#comboHint { left:40%; top:53dp; }
+#tx, #ty, #tz, #tn, #tryApply, #tryAsset { top:22dp; width:11%; }
+#ty { left:12%; }
+#tz { left:24%; }
+#tryNumber,#tn { left:38%; }
+#tryNumber { pointer-events:none; }
+#tryDrag { left:38%; width:15%; height:21dp; }
+#tryRange { top:78dp; left:0; width:35%; height:30dp; }
+#trySwitch { top:81dp; left:39%; width:40dp; height:24dp; }
+#tryDial { top:61dp; left:53%; width:76dp; height:76dp; }
+#rangeNote { top:83dp; right:0; }
+@media (max-height: 720dp) {
+    #tryRange { top:59dp; height:21dp; }
+    #trySwitch { top:59dp; height:20dp; }
+    #tryDial { left:64%; top:-12dp; width:35dp; height:35dp; }
+    #rangeNote { top:60dp; }
+}
+#tn { width:15%; }
+#tryAsset { left:56%; width:24%; }
+#tryChip { top:5dp; left:5dp; width:22dp; height:22dp; pointer-events:none; }
+#tryFinish { top:0; left:30dp; right:0; pointer-events:none; }
+#tryApply { right:0; width:17%; }
+#tryTree { left:0; width:26%; top:0; bottom:0; }
+#tryTime { left:28%; width:44%; height:32%; top:0; }
+#tryCurve { left:28%; width:44%; top:36%; bottom:0; }
+#tryViewport { right:0; width:25%; top:0; bottom:0; }
+#sampleCenter,#trySplit,#sampleDock { top:0; bottom:0; }
+#sampleDock { background-color:var(--button); }
+#trySplit, #horizontal { background-color:var(--dim); }
+#trySplit:hover, #horizontal:hover { background-color:var(--accent); }
+#tryDock { top:10dp; left:12dp; right:12dp; }
+#tryA, #tryB { top:0; width:110dp; height:29dp; line-height:26dp; }
+#tryB { left:116dp; }
+#tryAPage, #tryBPage { top:36dp; left:0; right:0; height:36dp; }
+#tryMenu, #tryDialog { left:0; width:105dp; }
+#tryDialog { left:114dp; }
+#tryWorkspace { width:210dp; }
+#dock { top:9dp; right:15dp; width:110dp; }
+#grip { top:6dp; left:7dp; width:125dp; height:42dp; cursor:move; }
+#props { left:33dp; pointer-events:none; }
+#object { right:0; top:0; font-size:13dp; }
+#horizontal { left:0; right:0; height:5dp; }
+#timeTab, #curveTab { width:92dp; top:6dp; height:31dp; line-height:28dp; left:12dp; }
+#curveTab { left:110dp; }
+#time, #curve { left:96dp; right:76dp; top:49dp; bottom:12dp; }
+#play { top:55dp; }
+#phase { top:62dp; }
+button.nav:focus-visible, button.tab:focus-visible { border:1dp var(--accent); }
+@media (max-height: 720dp) {
+    #matrix { top:82dp; }
+    .matrix-line { height:42dp; }
+    .sample { top:4dp; }
+    .sample.pressed { top:6dp; }
+    #lab { top:337dp; bottom:10dp; }
+    #groupTitle { top:11dp; }
+    #subtitle { top:48dp; }
+    .example { top:44dp; bottom:9dp; }
+    #feedback, #tryTitle { top:10dp; }
+}

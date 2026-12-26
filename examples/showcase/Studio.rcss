@@ -1,0 +1,7 @@
+/* Alternative, square-cornered RCSS preset. Custom.rcss is loaded after this file. */
+.studio button,.studio input,.studio .pop,.studio #lab,.studio .sample { border-radius:0dp; }
+body.studio, body.studio.light {
+    --accent:var(--altAccent);
+    --selected:var(--altSelected);
+    --panel:var(--altPanel);
+}
