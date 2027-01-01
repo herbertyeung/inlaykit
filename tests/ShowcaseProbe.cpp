@@ -643,11 +643,30 @@ void qualityReview(Showcase &app, bool capture)
         check(app.frame() && app.frame(capture ? name : nullptr), name);
     };
     snapshot("quality-layout.png");
+    {
+        kit::MenuBar plain(*ui.get("menu").GetOwnerDocument());
+        plain.context({}, {{"save", "Long menu caption for the shortcut layout", SDLK_PRINTSCREEN, true}}, {});
+        auto &entry = ui.get("kitMenu0_0");
+        Rml::ElementList captions, hints;
+        entry.GetElementsByClassName(captions, "kitCaption");
+        entry.GetElementsByClassName(hints, "kitHint");
+        check(captions.size() == 1 && hints.size() == 1 && hints.front()->GetOffsetWidth() > 0 &&
+              captions.front()->GetAbsoluteOffset().x + captions.front()->GetOffsetWidth() <=
+                  hints.front()->GetAbsoluteOffset().x, "shortcut overlaps menu caption");
+    }
     input.click("menu");
     snapshot("quality-menu.png");
     input.click("kitMenu0_4");
     check(app.router.modal() && ui.input("formValue0").IsVisible(true), "menu opens prompt");
+    ui.input("formValue0").SetValue("Evening");
+    input.click("formApply");
+    check(app.state.name == "Evening" && ui.input("name").GetValue() == "Evening" &&
+          ui.get("title").GetInnerRML() == "Evening", "rename did not reach playground");
+    app.action("form0");
+    check(ui.input("formValue0").GetValue() == "Evening", "rename draft out of sync");
+    ui.input("formValue0").SetValue("Discard");
     input.key(SDLK_ESCAPE);
+    check(app.state.name == "Evening", "cancel applied rename");
     app.action("galleryTab");
     snapshot("quality-gallery.png");
     for (int kind = 0; kind < 4; ++kind)
@@ -672,6 +691,22 @@ void qualityReview(Showcase &app, bool capture)
     input.key(SDLK_DOWN, SDL_KMOD_CTRL);
     input.click("laneMore");
     snapshot("quality-lanes.png");
+    input.click("laneFit");
+    auto &seconds = ui.input("laneSeconds");
+    auto checkBoundary = [&](const char *time, SDL_Keycode outward, SDL_Keycode inward, const char *nearest) {
+        seconds.SetValue(time);
+        input.click("laneSeek");
+        auto &rows = ui.canvas("laneRows");
+        check(rows.Focus(true), "focus timeline rows");
+        const auto status = ui.get("laneStatus").GetInnerRML();
+        input.key(outward);
+        check(seconds.GetValue() == time && ui.get("laneStatus").GetInnerRML() == status &&
+              app.host.context().GetFocusElement() == &rows, "outward arrow changed timeline state");
+        input.key(inward);
+        check(seconds.GetValue() == nearest, "inward arrow missed boundary key");
+    };
+    checkBoundary("1", SDLK_RIGHT, SDLK_LEFT, "0.86");
+    checkBoundary("0", SDLK_LEFT, SDLK_RIGHT, "0.18");
     input.click("laneDone");
     check(!app.router.modal(), "close lanes");
     app.action("theme");

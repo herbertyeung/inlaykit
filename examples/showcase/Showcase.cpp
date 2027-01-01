@@ -32,7 +32,7 @@ Showcase::Showcase(Host &h, Settings &s)
     properties.bind(position);
     router.properties = state.gallery ? &catalog->properties : &properties;
     router.command = [this](auto &id) { action(id); };
-    forms = std::make_unique<Forms>(host, router, ui);
+    forms = std::make_unique<Forms>(host, router, ui, state.name);
     lanes = std::make_unique<LaneDemo>(host, router, ui);
     router.menus.decorate([this](const Action &a) {
         MenuAppearance style;

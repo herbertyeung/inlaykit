@@ -152,13 +152,15 @@ class LaneDemo
             lane = (lane + (key == SDLK_UP ? 2 : 1)) % 3;
         else if (key != SDLK_LEFT && key != SDLK_RIGHT)
             return false;
-        auto &track = times[lane];
-        auto i = std::ranges::lower_bound(track, cursor);
-        if (key == SDLK_LEFT && i != track.begin())
+        const auto &track = times[lane];
+        auto i = key == SDLK_RIGHT ? std::ranges::upper_bound(track, cursor)
+                                   : std::ranges::lower_bound(track, cursor);
+        // Horizontal steps require a key in that direction. Only track changes clamp.
+        if ((key == SDLK_LEFT && i == track.begin()) || (key == SDLK_RIGHT && i == track.end()))
+            return true;
+        if (key == SDLK_LEFT || i == track.end())
             --i;
-        if (key == SDLK_RIGHT)
-            i = std::ranges::upper_bound(track, cursor);
-        auto index = std::min(track.size() - 1, size_t(i - track.begin()));
+        const auto index = size_t(i - track.begin());
         select({index, index + 1}, e.key.mod & SDL_KMOD_CTRL);
         update();
         return true;

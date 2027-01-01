@@ -14,7 +14,8 @@ class Forms
     std::array<std::vector<double>, 4> saved{{{}, {1.00000000000001, .25}, {2., 1., 3.},
                                               std::vector<double>(96, .5)}};
     std::vector<double> delays{.1, .2, .3};
-    std::string name = "Take 01", focused;
+    std::string &name;
+    std::string focused;
     std::optional<size_t> error;
     std::vector<double> checked;
     int mode = 0;
@@ -73,9 +74,9 @@ class Forms
     }
 
   public:
-    Forms(kit::Host &h, kit::Router &r, kit::View &v)
+    Forms(kit::Host &h, kit::Router &r, kit::View &v, std::string &takeName)
         : host(h), router(r), ui(v), layer(*v.get("menu").GetOwnerDocument()->AppendChild(
-              v.get("menu").GetOwnerDocument()->CreateElement("div")))
+              v.get("menu").GetOwnerDocument()->CreateElement("div"))), name(takeName)
     {
         layer.SetId("formsLayer");
         layer.SetClassNames("overlay scrim hidden");
@@ -141,7 +142,11 @@ class Forms
                     d->begin(values[i]);
             }
             else
+            {
+                if (auto *limit = ui.input("name").GetAttribute("maxlength"))
+                    input.SetAttribute("maxlength", *limit);
                 input.SetValue(name);
+            }
         }
         choices.push_back(&ui.get("formCancel"));
         choices.push_back(&ui.get("formApply"));
@@ -171,6 +176,7 @@ class Forms
             else
             {
                 name = text;
+                ui.input("name").SetValue(name);
                 router.dismiss();
             }
             return true;
