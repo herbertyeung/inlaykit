@@ -1,3 +1,4 @@
+#include "Eligibility.hpp"
 #include <algorithm>
 #include <kit/ItemView.hpp>
 #include <kit/Router.hpp>
@@ -39,7 +40,7 @@ void Router::dismiss()
         host.context().Update();
     }
     if (invoker)
-        invoker->Focus(true);
+        detail::restore(invoker.get());
     invoker.reset();
     popup = nullptr;
 }
@@ -48,7 +49,8 @@ void Router::ProcessEvent(Rml::Event &e)
     for (auto *node = e.GetTargetElement(); node && node != &doc; node = node->GetParentNode())
         if (node->GetTagName() == "button" || (popup && node == &popup->layer()))
         {
-            pending = node->GetId();
+            if (!popup || node != &popup->layer() || e.GetTargetElement() == node)
+                pending = node->GetId();
             return;
         }
 }
@@ -56,13 +58,14 @@ void Router::activate(std::string id)
 {
     if (popup)
     {
-        bool selected = popup->contains(id);
-        if (!selected || std::ranges::find(popup->keepOpen, id) == popup->keepOpen.end())
+        if (id == popup->layer().GetId())
+            return dismiss();
+        if (!popup->contains(id) || !popup->eligible(doc.GetElementById(id)))
+            return;
+        if (std::ranges::find(popup->keepOpen, id) == popup->keepOpen.end())
             dismiss();
         else
             popup->focus(id);
-        if (!selected)
-            return;
     }
     if (auto *b = doc.GetElementById(id); b && (b->HasAttribute("disabled") || b->IsClassSet("disabled")))
         return;
@@ -180,6 +183,37 @@ void Router::textMenu(Rml::ElementFormControlInput &field, Point p)
         host.context().ProcessKeyUp(key, Rml::Input::KM_CTRL);
     });
 }
+void Router::dispatchForm(SDL_Event e)
+{
+    if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST || e.type == SDL_EVENT_WINDOW_MINIMIZED ||
+        e.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED || e.type == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED ||
+        e.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED)
+    {
+        downField.reset();
+        pending.clear();
+        menus.dismiss();
+        if (e.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED)
+            host.cancel();
+        if (popup)
+        {
+            auto &choices = popup->choices;
+            auto it = std::ranges::find(choices, host.context().GetFocusElement());
+            if (it != choices.end())
+                popup->highlight = int(it - choices.begin());
+        }
+        host.route(e);
+        return;
+    }
+    dispatch(e);
+    if (popup && (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED || e.type == SDL_EVENT_WINDOW_RESTORED))
+    {
+        doc.UpdateDocument();
+        if (auto id = popup->highlighted(); !id.empty())
+            popup->focus(id);
+        else
+            popup->edge(false);
+    }
+}
 void Router::dispatch(SDL_Event e)
 {
     auto &ctx = host.context();
@@ -190,7 +224,8 @@ void Router::dispatch(SDL_Event e)
             close();
         return;
     }
-    if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST || e.type == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED ||
+    if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST || e.type == SDL_EVENT_WINDOW_MINIMIZED ||
+        e.type == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED ||
         e.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED)
     {
         downField.reset();
@@ -229,6 +264,8 @@ void Router::dispatch(SDL_Event e)
         if (node && e.button.button == SDL_BUTTON_LEFT &&
             std::ranges::find(menus.buttons, node->GetId()) != menus.buttons.end())
         {
+            if (!detail::enabled(node))
+                return;
             if (auto *n = properties ? properties->find(ctx.GetFocusElement()) : nullptr;
                 n && n->baseline != n->field.GetValue())
                 submit(*n);
@@ -260,10 +297,22 @@ void Router::dispatch(SDL_Event e)
         auto *focus = ctx.GetFocusElement();
         if (popup)
         {
+            doc.UpdateDocument();
             if (code == SDLK_ESCAPE)
                 dismiss();
+            else if (focus && (focus->GetTagName() == "input" || focus->GetTagName() == "textarea") &&
+                     code != SDLK_TAB && code != SDLK_RETURN && code != SDLK_KP_ENTER)
+            {
+                if (popup->eligible(focus))
+                    host.route(e);
+            }
             else if (code == SDLK_RETURN || code == SDLK_KP_ENTER || code == SDLK_SPACE)
-                activate(popup->highlighted());
+            {
+                if (!e.key.repeat && popup->eligible(focus) && popup->contains(focus->GetId()))
+                    activate(focus->GetId());
+                else if (!e.key.repeat)
+                    popup->edge(false);
+            }
             else if (code == SDLK_UP || code == SDLK_DOWN || code == SDLK_TAB || code == SDLK_LEFT ||
                      code == SDLK_RIGHT)
                 popup->step(code == SDLK_UP || code == SDLK_LEFT ||
@@ -360,8 +409,16 @@ void Router::dispatch(SDL_Event e)
     }
     if (e.type == SDL_EVENT_MOUSE_WHEEL)
     {
-        if (popup || host.captured())
+        if (host.captured())
             return;
+        if (popup)
+        {
+            auto *target = ctx.GetElementAtPoint(Point{e.wheel.mouse_x, e.wheel.mouse_y} * density);
+            for (; target; target = target->GetParentNode())
+                if (target == &popup->layer())
+                    return host.route(e);
+            return;
+        }
         auto *over = ctx.GetElementAtPoint(Point{e.wheel.mouse_x, e.wheel.mouse_y} * density);
         if (auto *area = dynamic_cast<Canvas *>(over); area && scroll)
         {

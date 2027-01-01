@@ -1,3 +1,5 @@
+#include "Eligibility.hpp"
+#include <RmlUi/Core/ElementInstancer.h>
 #include <algorithm>
 #include <format>
 #include <kit/Menu.hpp>
@@ -6,34 +8,45 @@ namespace kit
 {
 namespace
 {
-constexpr float width = 252;
+// Options live on the owned overlay, leaving MenuBar and Action layouts unchanged.
+struct MenuLayer final : Rml::Element
+{
+    using Element::Element;
+    MenuBar::Decorator decorate;
+};
+float menuWidth(Rml::Element *layer)
+{
+    auto *ctx = layer->GetContext();
+    return std::min(static_cast<MenuLayer *>(layer)->decorate ? 332.f : 252.f,
+                    ctx->GetDimensions().x / ctx->GetDensityIndependentPixelRatio());
+}
 float height(const Action &a)
 {
     return a.title.empty() ? 9.f : 29.f;
 }
-float top(const Menu &rows, int end)
+float top(const Menu &rows, int end, int first)
 {
     float y = 5;
-    for (int i = 0; i < end; ++i)
+    for (int i = first; i < end; ++i)
         y += height(rows[i]);
     return y;
 }
 bool selectable(const Action &a)
 {
-    return !a.title.empty() && a.enabled;
+    return !a.title.empty() && a.enabled && a.mark != Action::Heading;
 }
 std::string rowId(size_t level, int index)
 {
     return std::format("kitMenu{}_{}", level, index);
 }
-std::string match(const Menu &items, SDL_Keycode key, bool ctrl)
+std::string match(const Menu &items, SDL_Keycode key, bool ctrl, bool shift, const MenuBar::Decorator &style)
 {
     for (auto &a : items)
         if (selectable(a))
         {
-            if (a.key && a.key == key && ctrl == a.ctrl)
+            if (a.key && a.key == key && ctrl == a.ctrl && shift == (style && style(a).shift))
                 return a.id;
-            if (auto id = match(a.children, key, ctrl); !id.empty())
+            if (auto id = match(a.children, key, ctrl, shift, style); !id.empty())
                 return id;
         }
     return {};
@@ -49,8 +62,16 @@ std::string Action::shortcut() const
 }
 MenuBar::MenuBar(Rml::ElementDocument &root) : doc(root)
 {
-    layer = doc.AppendChild(doc.CreateElement("div"))->GetObserverPtr();
+    static Rml::ElementInstancerGeneric<MenuLayer> factory;
+    auto overlay = factory.InstanceElement(&doc, "div", {});
+    overlay->SetInstancer(&factory);
+    layer = doc.AppendChild(std::move(overlay))->GetObserverPtr();
     layer->SetClassNames("overlay kitMenus hidden");
+}
+void MenuBar::decorate(Decorator fn)
+{
+    dismiss();
+    static_cast<MenuLayer *>(layer.get())->decorate = std::move(fn);
 }
 MenuBar::~MenuBar()
 {
@@ -88,7 +109,7 @@ void MenuBar::context(Point screen, Menu rows, std::function<void(const std::str
 void MenuBar::open(const std::string &id)
 {
     auto *button = doc.GetElementById(id);
-    if (!button || !build || !button->IsVisible(true))
+    if (!build || !detail::enabled(button))
         return;
     button->Focus(true);
     context(button->GetAbsoluteOffset(Rml::BoxArea::Border) + Point{0, button->GetOffsetHeight()}, build(id),
@@ -108,11 +129,28 @@ void MenuBar::render()
 {
     auto &ctx = *doc.GetContext();
     auto size = Point(ctx.GetDimensions()) / ctx.GetDensityIndependentPixelRatio();
+    const float width = menuWidth(layer.get());
+    auto &style = static_cast<MenuLayer *>(layer.get())->decorate;
     std::string html;
     for (size_t d = 0; d < stack.size(); ++d)
     {
-        auto &[rows, pos, index] = stack[d];
-        float h = top(rows, int(rows.size())) + 5;
+        auto &[rows, pos, index, first, end] = stack[d];
+        // Virtualize by complete rows. Use the same slice for pointing and child placement.
+        if (index >= 0)
+        {
+            first = std::min(first, index);
+            float used = 10;
+            for (int j = index; j >= first; --j)
+                if ((used += height(rows[j])) > size.y)
+                {
+                    first = std::min(index, j + 1);
+                    break;
+                }
+        }
+        float h = 10;
+        end = first;
+        while (end < int(rows.size()) && (end == first || h + height(rows[end]) <= size.y))
+            h += height(rows[end++]);
         if (d && pos.x + width > size.x)
             pos.x = stack[d - 1].pos.x - width;
         pos.x = std::clamp(pos.x, 0.f, std::max(0.f, size.x - width));
@@ -120,27 +158,39 @@ void MenuBar::render()
         html +=
             std::format("<div class=\"pop kitMenu\" style=\"left:{}dp;top:{}dp;width:{}dp;height:{}dp;\">",
                         pos.x, pos.y, width, h);
-        for (int i = 0; i < int(rows.size()); ++i)
+        float y = 5;
+        for (int i = first; i < end; y += height(rows[i++]))
         {
             auto &a = rows[i];
-            float y = top(rows, i);
             if (a.title.empty())
             {
                 html += std::format("<div class=\"kitSeparator\" style=\"top:{}dp;\"/>", y + 4);
                 continue;
             }
-            html += std::format("<div id=\"{}\" class=\"kitEntry{}\" style=\"top:{}dp;\"><div "
-                                 "class=\"kitMark{}\">{}</div>{}<div class=\"kitHint\">{}</div></div>",
-                                rowId(d, i),
-                                !a.enabled   ? " disabled"
-                                : i == index ? " selected"
-                                             : "",
-                                 y, a.mark == Action::Check ? " icon" : "",
-                                !a.checked                ? ""
-                                : a.mark == Action::Radio ? "●"
-                                                          : "\uE73E",
-                                Rml::StringUtilities::EncodeRml(a.title),
-                                Rml::StringUtilities::EncodeRml(a.shortcut()));
+            auto info = style ? style(a) : MenuAppearance{};
+            bool heading = a.mark == Action::Heading;
+            auto hint = a.shortcut();
+            if (info.shift && a.key && a.children.empty())
+                hint.insert(a.ctrl ? 5 : 0, "Shift+");
+            if (!a.enabled && !info.disabledReason.empty())
+                hint = info.disabledReason;
+            auto encode = [](auto &text) { return Rml::StringUtilities::EncodeRml(text); };
+            html += std::format(R"(<div id="{}" class="kitEntry{}{}" style="top:{}dp;">)",
+                                rowId(d, i), heading ? " kitHeading" : !a.enabled ? " disabled"
+                                    : i == index ? " selected" : "", info.danger ? " kitDanger" : "", y);
+            if (!heading)
+            {
+                html += std::format(R"(<div class="kitMark{}">{}</div>)", a.mark == Action::Check ? " icon" : "",
+                                    !a.checked ? "" : a.mark == Action::Radio ? "●" : "\uE73E");
+                if (!info.icon.empty())
+                    html += std::format(R"(<div class="kitGlyph icon">{}</div>)", encode(info.icon));
+            }
+            html += std::format(R"(<div class="kitCaption" style="left:{}dp;right:{}dp;">{}</div>)",
+                                heading ? 9 : style ? 48 : 26, heading || hint.empty() ? 8 : style ? 134 : 86,
+                                encode(a.title));
+            if (!heading)
+                html += std::format(R"(<div class="kitHint">{}</div>)", encode(hint));
+            html += "</div>";
         }
         html += "</div>";
     }
@@ -159,21 +209,22 @@ void MenuBar::select(size_t d, int i, bool expand)
     auto &level = stack[d];
     level.index = i;
     if (child)
-        stack.push_back({a.children, level.pos + Point{width, top(level.rows, i) - 5}});
+        stack.push_back({a.children, level.pos + Point{menuWidth(layer.get()), top(level.rows, i, level.first) - 5}});
     render();
 }
 void MenuBar::step(int delta)
 {
     auto &level = stack.back();
     int n = int(level.rows.size()), i = level.index;
-    if (i < 0 && delta < 0)
-        i = 0;
+    if (i < 0)
+        i = delta < 0 ? level.end : level.first - 1;
     for (int k = 0; k < n; ++k)
     {
         i = (i + delta + n) % n;
         if (selectable(level.rows[i]))
             return select(stack.size() - 1, i, false);
     }
+    render();
 }
 void MenuBar::accept()
 {
@@ -203,7 +254,7 @@ void MenuBar::adjacent(int dir)
     for (int k = 0; k < n; ++k)
     {
         i = (i + dir + n) % n;
-        if (auto *b = doc.GetElementById(buttons[i]); b && b->IsVisible(true))
+        if (auto *b = doc.GetElementById(buttons[i]); detail::enabled(b))
             return open(buttons[i]);
     }
 }
@@ -211,21 +262,21 @@ bool MenuBar::shortcut(SDL_Keycode key, SDL_Keymod mods)
 {
     if (!build || buttons.empty())
         return false;
-    if (key == SDLK_F10 && !(mods & SDL_KMOD_SHIFT))
+    if (key == SDLK_F10 && !(mods & (SDL_KMOD_SHIFT | SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI)))
     {
         for (auto &id : buttons)
-            if (auto *b = doc.GetElementById(id); b && b->IsVisible(true))
+            if (auto *b = doc.GetElementById(id); detail::enabled(b))
             {
                 open(id);
                 return true;
             }
     }
-    if (mods & (SDL_KMOD_GUI | SDL_KMOD_SHIFT))
+    if ((mods & SDL_KMOD_GUI) || ((mods & SDL_KMOD_ALT) && (mods & (SDL_KMOD_CTRL | SDL_KMOD_SHIFT))))
         return false;
     for (auto &id : buttons)
     {
         auto *b = doc.GetElementById(id);
-        if (!b || !b->IsVisible(true))
+        if (!detail::enabled(b))
             continue;
         if (mods & SDL_KMOD_ALT)
         {
@@ -235,7 +286,8 @@ bool MenuBar::shortcut(SDL_Keycode key, SDL_Keymod mods)
                 return true;
             }
         }
-        else if (auto action = match(build(id), key, mods & SDL_KMOD_CTRL); !action.empty())
+        else if (auto action = match(build(id), key, mods & SDL_KMOD_CTRL, mods & SDL_KMOD_SHIFT,
+                                     static_cast<MenuLayer *>(layer.get())->decorate); !action.empty())
         {
             execute(action);
             return true;
@@ -247,6 +299,13 @@ bool MenuBar::route(const SDL_Event &e, float density)
 {
     if (!active())
         return false;
+    if (!trigger.empty() && !detail::enabled(doc.GetElementById(trigger)))
+    {
+        dismiss();
+        return e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_DOWN ||
+               e.type == SDL_EVENT_MOUSE_BUTTON_UP || e.type == SDL_EVENT_MOUSE_WHEEL ||
+               e.type == SDL_EVENT_KEY_UP || e.type == SDL_EVENT_TEXT_INPUT;
+    }
     if (e.type == SDL_EVENT_KEY_DOWN)
     {
         auto key = e.key.key;
@@ -275,6 +334,8 @@ bool MenuBar::route(const SDL_Event &e, float density)
         else if (key == SDLK_HOME || key == SDLK_END)
         {
             stack.back().index = -1;
+            stack.back().first = 0;
+            stack.back().end = int(stack.back().rows.size());
             step(key == SDLK_HOME ? 1 : -1);
         }
         else if (key == SDLK_RETURN || key == SDLK_KP_ENTER || key == SDLK_SPACE)
@@ -283,6 +344,36 @@ bool MenuBar::route(const SDL_Event &e, float density)
             dismiss();
         return true;
     }
+    if (e.type == SDL_EVENT_MOUSE_WHEEL)
+    {
+        const auto mouse = Point{e.wheel.mouse_x, e.wheel.mouse_y} *
+                           (density / doc.GetContext()->GetDensityIndependentPixelRatio());
+        size_t depth = stack.size() - 1;
+        for (size_t d = stack.size(); d-- > 0;)
+        {
+            const auto &candidate = stack[d];
+            auto local = mouse - candidate.pos;
+            if (local.x >= 0 && local.x < menuWidth(layer.get()) && local.y >= 0 &&
+                local.y < top(candidate.rows, candidate.end, candidate.first) + 5)
+            {
+                depth = d;
+                break;
+            }
+        }
+        auto &l = stack[depth];
+        int delta = e.wheel.y > 0 ? -1 : e.wheel.y < 0 ? 1 : 0;
+        if (e.wheel.direction == SDL_MOUSEWHEEL_FLIPPED)
+            delta = -delta;
+        if ((delta < 0 && l.first > 0) || (delta > 0 && l.end < int(l.rows.size())))
+        {
+            stack.resize(depth + 1);
+            l.first += delta;
+            l.index = -1;
+            render();
+        }
+        return true;
+    }
+    const float width = menuWidth(layer.get());
     bool motion = e.type == SDL_EVENT_MOUSE_MOTION, down = e.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
     if (!motion && !down && e.type != SDL_EVENT_MOUSE_BUTTON_UP)
         return e.type == SDL_EVENT_TEXT_INPUT || e.type == SDL_EVENT_MOUSE_WHEEL ||
@@ -293,12 +384,12 @@ bool MenuBar::route(const SDL_Event &e, float density)
     {
         auto &l = stack[depth];
         auto local = p - l.pos;
-        if (local.x < 0 || local.x >= width || local.y < 0 || local.y >= top(l.rows, int(l.rows.size())) + 5)
+        if (local.x < 0 || local.x >= width || local.y < 0 || local.y >= top(l.rows, l.end, l.first) + 5)
             continue;
-        for (int i = 0; i < int(l.rows.size()); ++i)
+        float y = 5;
+        for (int i = l.first; i < l.end; y += height(l.rows[i++]))
         {
             auto &a = l.rows[i];
-            auto y = top(l.rows, i);
             if (local.y < y || local.y >= y + height(a) || !selectable(a))
                 continue;
             bool leaf = a.children.empty();
@@ -313,7 +404,7 @@ bool MenuBar::route(const SDL_Event &e, float density)
         for (auto &id : buttons)
         {
             auto *b = doc.GetElementById(id);
-            if (!b || !b->IsVisible(true))
+            if (!detail::enabled(b))
                 continue;
             auto q = screen - b->GetAbsoluteOffset(Rml::BoxArea::Border);
             if (q.x >= 0 && q.y >= 0 && q.x < b->GetOffsetWidth() && q.y < b->GetOffsetHeight())

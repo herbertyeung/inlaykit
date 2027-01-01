@@ -62,13 +62,12 @@ class Popup
     // Form actions stay modal. Accept and cancel still close before dispatch.
     std::vector<std::string> keepOpen;
     void focus(const std::string &id);
-    void edge(bool last)
-    {
-        focus((last ? choices.back() : choices.front())->GetId());
-    }
+    void edge(bool last);
 
   private:
     friend class Router;
+    void seek(int start, int delta);
+    bool eligible(Rml::Element *node) const;
     void validateIndex(int index) const;
     Rml::Element &trigger, &overlay;
     std::vector<Rml::Element *> choices;
@@ -139,6 +138,8 @@ class Tree
         PageDown
     };
     int navigate(Navigation);
+    // Open the ancestor path and scroll to a source index, without changing selection.
+    bool reveal(int rowIndex);
     void paint(const Palette &);
     int first() const
     {
@@ -158,6 +159,7 @@ class Tree
     std::vector<int> order;
     std::vector<bool> folded;
     void rebuild();
+    void revealPosition(int pos);
     bool branch(int i) const;
 };
 } // namespace kit

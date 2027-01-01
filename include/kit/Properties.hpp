@@ -33,6 +33,26 @@ struct NumericInput
     void increment(int direction);
     void drag(float origin, float deltaDp, float sensitivity = 1);
 };
+// Exact, locale-independent property editor over a borrowed text field.
+// Render unit() beside the field. Drive commit only after IME composition ends.
+// The callback may veto a change; it must not rebind or destroy the draft/field.
+class DecimalDraft
+{
+  public:
+    DecimalDraft(Rml::ElementFormControlInput &, double minimum, double maximum, std::string unit = {});
+    DecimalDraft(const DecimalDraft &) = delete;
+    void begin(std::optional<double> value);
+    void cancel();
+    bool mixed() const;
+    std::string_view unit() const { return suffix; }
+    std::optional<double> read() const;
+    bool commit(const std::function<bool(double)> &apply);
+
+  private:
+    Rml::ElementFormControlInput &field;
+    double low, high;
+    std::string suffix, baseline;
+};
 struct VectorEditor
 {
     std::array<NumericInput, 3> axis;
