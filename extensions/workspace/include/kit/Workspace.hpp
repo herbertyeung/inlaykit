@@ -59,8 +59,8 @@ class SplashWindow
             SDL_DestroyWindow(window);
             return false;
         }
-        if (!SDL_SetWindowPosition(window, display.x + (display.w - w) / 2, display.y + (display.h - h) / 2))
-            return false;
+        // Some compositors place top-level windows themselves. Centering is only a request.
+        (void)SDL_SetWindowPosition(window, display.x + (display.w - w) / 2, display.y + (display.h - h) / 2);
         auto *surface = SDL_GetWindowSurface(window);
         if (!surface || !SDL_BlitSurfaceScaled(&image, nullptr, surface, nullptr, SDL_SCALEMODE_LINEAR))
             return false;

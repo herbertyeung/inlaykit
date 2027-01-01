@@ -5,7 +5,7 @@ use `find_package(InlayKitWorkspace 0.1.4 EXACT CONFIG REQUIRED)` and link
 `InlayKit::Workspace`. Load `Workspace.rcss` from `InlayKitWorkspace_STYLE_DIR`
 after `Widgets.rcss`. The extension depends on InlayKit 0.1.2 Host.
 
-- `kit::SplashWindow` shows a centered, borderless 16:9 image before host initialization. Pass a borrowed SDL surface and preferred width. On the main thread call `close()` after presentation, before host destruction.
+- `kit::SplashWindow` shows a borderless 16:9 image before host initialization. It requests centering, but the window manager may choose the position. Pass a borrowed SDL surface and preferred width. On the main thread call `close()` after presentation, before host destruction.
 
 - `kit::Toolbar` stores a normalized viewport anchor, docking edge, orientation and lock/label flags. Persist it with the host's workspace. Layout changes never write document data.
 - `kit::ToolbarGroup` borrows an element with class `toolbar`, its `barGrip` canvas and stable `Toolbar` state. Use standard buttons, with `icon` and `caption` children. Bind grip painting once. During layout supply visible buttons, the widest caption text width (excluding the icon and padding) and reserved `ToolRect` areas in dp, locked groups first. A failed layout returns false; callers can retry with a larger area. Use `drag` on a grip press and `menu` on a context request. All screen input is in physical pixels.
