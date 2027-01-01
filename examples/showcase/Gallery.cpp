@@ -117,6 +117,26 @@ Gallery::Gallery(Showcase &a)
         for (auto color : {p.grid, p.muted, p.selected, p.accent, p.cursor})
             c.rect(dx * i++, 0, dx - 4, c.size().y, color);
     };
+    ui.get("itemArea").AddEventListener("kititemcontext", this);
+}
+Gallery::~Gallery()
+{
+    ui.get("itemArea").RemoveEventListener("kititemcontext", this);
+}
+void Gallery::ProcessEvent(Rml::Event &event)
+{
+    if (!freeze)
+        return;
+    event.StopPropagation();
+    const int item = event.GetParameter<int>("item_id", -1);
+    const bool zh = app.state.zh;
+    Point p{event.GetParameter<float>("mouse_x", 0.f), event.GetParameter<float>("mouse_y", 0.f)};
+    app.router.menus.context(p, {{"use", item < 0 ? (zh ? "未命中资源" : "No asset here") :
+        std::format("{} #{:04}", zh ? "使用" : "Use", item), 0, false, item >= 0},
+        {"cancel", zh ? "取消" : "Cancel"}}, [this, item](const auto &id) {
+            if (id == "use" && item >= 0)
+                browser.activate(item);
+        });
 }
 void Gallery::connect()
 {
@@ -270,8 +290,8 @@ void Gallery::localize()
 {
     bool zh = app.state.zh;
     auto label = [&](const char *id, const char *a, const char *b) { ui.text(id, zh ? a : b); };
-    label("catalogTitle", "组件分类", "COMPONENTS");
-    label("styleTitle", "当前色板", "PALETTE");
+    label("catalogTitle", "组件分类", "Components");
+    label("styleTitle", "当前色板", "Palette");
     label("refreshStyle", "重载样式   F5", "Reload RCSS   F5");
     constexpr const char *zhLabels[]{"基础控件", "属性与资源", "编辑器画布", "布局与弹层", "菜单与资源浏览"};
     constexpr const char *enLabels[]{"Controls", "Properties", "Editor canvases", "Layout & overlays",
@@ -283,8 +303,12 @@ void Gallery::localize()
     ui.fold("lab", categories.index() == 4);
     if (categories.index() == 4)
     {
-        label("subtitle", "右键切换视图。按 Ctrl 或 Shift 多选，拖到下方区域。",
-              "Right-click for views. Ctrl or Shift selects multiple items. Drag to the target below.");
+        if (freeze)
+            label("subtitle", "右键或 Shift+F10 使用目标资源，保留现有选择。",
+                  "Right-click or press Shift+F10 to use an asset without changing the selection.");
+        else
+            label("subtitle", "右键切换视图。按 Ctrl 或 Shift 多选，拖到下方区域。",
+                  "Right-click for views. Ctrl or Shift selects multiple items. Drag to the target below.");
         label("demoFile", "文件", "File");
         label("demoEdit", "编辑", "Edit");
         label("demoView", "视图", "View");

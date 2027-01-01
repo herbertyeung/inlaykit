@@ -24,7 +24,8 @@ endfunction()
 add_executable(kit_gallery examples/showcase/GalleryMain.cpp examples/showcase/Gallery.cpp
     examples/showcase/Showcase.cpp examples/showcase/Pattern.cpp)
 target_compile_definitions(kit_gallery PRIVATE KIT_PATTERN_PREVIEW)
-kit_example(kit_gallery examples/showcase/Showcase.rml examples/showcase/Gallery.rcss
+target_link_libraries(kit_gallery PRIVATE InlayKit::Timeline InlayKit::Workspace)
+kit_example(kit_gallery extensions/workspace/Workspace.rcss examples/showcase/Showcase.rml examples/showcase/Gallery.rcss
     examples/showcase/Showcase.rcss examples/showcase/Studio.rcss)
 add_custom_command(TARGET kit_gallery_resources POST_BUILD
     COMMAND ${CMAKE_COMMAND} "-DFILE=$<TARGET_FILE_DIR:kit_gallery>/Custom.rcss"

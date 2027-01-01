@@ -24,6 +24,11 @@ try
             std::cout << host.driver() << " generation=" << generation << std::endl;
             app.events();
             app.frame();
+            if (mode == "--quality-review" || mode == "--quality")
+            {
+                qualityReview(app, mode == "--quality-review");
+                return 0;
+            }
             if (mode == "--gallery-bench")
             {
                 galleryBenchmark(app);

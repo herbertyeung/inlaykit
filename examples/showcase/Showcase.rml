@@ -3,6 +3,7 @@
 <title>InlayKit</title>
 <link type="text/rcss" href="Tokens.rcss"/>
 <link type="text/rcss" href="Widgets.rcss"/>
+<link type="text/rcss" href="Workspace.rcss"/>
 <link type="text/rcss" href="Showcase.rcss"/>
 <link type="text/rcss" href="Gallery.rcss"/>
 <link type="text/rcss" href="Studio.rcss"/>
@@ -31,7 +32,7 @@
     <div id="matrix"/>
     <div id="desktopPage">
       <button id="demoFile" class="flat" access="F"/><button id="demoEdit" class="flat" access="E"/><button id="demoView" class="flat" access="W"/>
-      <button id="viewMode"/><input id="itemSearch" type="text" maxlength="64"/>
+      <button id="closeDrawer"/><button id="viewMode"/><input id="itemSearch" type="text" maxlength="64"/>
       <canvas id="itemArea"/><div id="itemSummary" class="muted"/><div id="dropZone"/>
     </div>
     <div id="lab">

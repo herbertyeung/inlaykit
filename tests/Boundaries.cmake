@@ -1,4 +1,4 @@
-file(GLOB_RECURSE sources "${SOURCE}/include/*" "${SOURCE}/src/*" "${SOURCE}/graphics/*" "${SOURCE}/examples/*")
+file(GLOB_RECURSE sources "${SOURCE}/extensions/*" "${SOURCE}/include/*" "${SOURCE}/src/*" "${SOURCE}/graphics/*" "${SOURCE}/examples/*")
 foreach(file IN LISTS sources)
     file(READ "${file}" code)
     if(code MATCHES "#[ \t]*include[ \t]*[<\"][^\n]*(application/|mcp/|core/abi/|document/|examples/|ui/win32/)")

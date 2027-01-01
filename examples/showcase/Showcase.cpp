@@ -1,5 +1,7 @@
 #include "Showcase.hpp"
 #include "Gallery.hpp"
+#include "Forms.hpp"
+#include "LaneDemo.hpp"
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -30,6 +32,25 @@ Showcase::Showcase(Host &h, Settings &s)
     properties.bind(position);
     router.properties = state.gallery ? &catalog->properties : &properties;
     router.command = [this](auto &id) { action(id); };
+    forms = std::make_unique<Forms>(host, router, ui);
+    lanes = std::make_unique<LaneDemo>(host, router, ui);
+    router.menus.decorate([this](const Action &a) {
+        MenuAppearance style;
+        if (a.id == "save")
+            style.disabledReason = state.zh ? "只读示例" : "Read-only demo";
+        if (a.id == "reset" || a.id == "defaults")
+            style.danger = true;
+        if (a.id == "lanes")
+        {
+            style.icon = "\uE768";
+            style.shift = true;
+        }
+        if (a.id == "jump")
+            style.icon = "\uE721";
+        if (a.id == "form0")
+            style.icon = "\uE70F";
+        return style;
+    });
     router.menus.buttons = {"demoFile", "demoEdit", "demoView", "menu"};
     router.menus.build = [this](auto &id) -> Menu {
         bool z = state.zh;
@@ -64,9 +85,24 @@ Showcase::Showcase(Host &h, Settings &s)
                     {"dpi", z ? "切换 DPI" : "Cycle DPI"}};
         return {{"reload", z ? "重载样式" : "Reload RCSS", SDLK_F5},
                 {"rebuild", z ? "重建设备" : "Rebuild device", SDLK_F8},
-                {"defaults", z ? "恢复面板布局" : "Restore layout"}};
+                {"defaults", z ? "恢复面板布局" : "Restore layout"},
+                {"", z ? "编辑示例" : "Editing examples", 0, false, true, Action::Heading},
+                {"form0", z ? "重命名片段…" : "Rename take…"},
+                {"form1", z ? "播放参数…" : "Playback parameters…"},
+                {"form2", z ? "预览时长…" : "Preview timing…"},
+                {"form3", z ? "批量核对…" : "Review batch…"},
+                {"lanes", z ? "多轨关键帧…" : "Track keys…", SDLK_K, true},
+                {"density", z ? "宽松树行" : "Roomy tree rows", 0, false, true, Action::Check, tree.rowHeight > 26},
+                {"freeze", z ? "右键保留选择" : "Keep selection", 0, false, true, Action::Check, catalog->freeze},
+                {"jump", z ? "定位资源…" : "Locate asset…"},
+                {"drawer", z ? "资源抽屉" : "Asset drawer", 0, false, true, Action::Check, drawerHome != nullptr},
+                {"mixed", z ? "批量编辑延迟…" : "Edit delays…"}};
     };
-    router.tree(ui.canvas("tree"), tree, [this](int i) { state.selected = i; });
+    router.tree(ui.canvas("tree"), tree, [this](int i) { selectRow(i); });
+    tree.decorate = [this](Canvas &c, int i, float y, float height) {
+        if (i != state.selected && extraRows.contains(i))
+            c.rect(0, y, c.size().x, height, ui.colors.selected);
+    };
     router.label(ui.get("scaleTitle"), scale);
     router.label(ui.get("angleTitle"), angle);
     catalog->connect();
@@ -142,6 +178,7 @@ void Showcase::bind(int count)
         rows.push_back({std::format("{} {:05}", i % 8 ? "Part" : "Group", i + 1), i % 8 ? 1 : 0});
     state.rows = count;
     state.selected = std::min(state.selected, count - 1);
+    extraRows.clear();
     tree.bind(rows);
     ui.text("count", std::to_string(count));
 }
@@ -160,6 +197,7 @@ void Showcase::localize()
        state.dock.edge == Edge::Right ? "Dock left" : "Dock right");
     tr("lang", "English", "简体中文");
     tr("theme", state.light ? "深色" : "浅色", state.light ? "Dark" : "Light");
+    tr("closeDrawer", "收起", "Close");
     tr("hierarchy", "层级示例", "Hierarchy");
     tr("size", "切换数据规模", "Change row count");
     tr("props", "属性", "Properties");
@@ -185,7 +223,7 @@ void Showcase::localize()
         ui.colors.accent = ui.colors.altAccent;
         ui.colors.selected = ui.colors.altSelected;
     }
-    if (state.gallery)
+    if (state.gallery || drawerHome)
         catalog->localize();
     ui.invalidate();
 }
@@ -222,6 +260,75 @@ void Showcase::layout()
 }
 void Showcase::action(const std::string &id)
 {
+    if (forms->action(id) || lanes->action(id))
+        return;
+    if (id.size() == 5 && id.starts_with("form") && id[4] >= '0' && id[4] <= '3')
+        return forms->open(id[4] - '0');
+    if (id == "mixed")
+        return forms->open(1, true);
+    if (id == "drawer" || id == "closeDrawer")
+    {
+        host.cancel();
+        auto &panel = ui.get("desktopPage");
+        if (drawerHome)
+        {
+            drawerHome->AppendChild(panel.GetParentNode()->RemoveChild(&panel));
+            drawerHome = nullptr;
+            panel.SetClass("drawer", false);
+            ui.get("menu").Focus(true);
+        }
+        else
+        {
+            action("layoutTab");
+            catalog->action("desktopTab");
+            drawerHome = panel.GetParentNode();
+            ui.get("playground").AppendChild(drawerHome->RemoveChild(&panel));
+            panel.SetClass("drawer", true);
+            panel.GetOwnerDocument()->UpdateDocument();
+            ui.get("itemSearch").Focus(true);
+        }
+        return;
+    }
+    if (drawerHome && id == "galleryTab")
+        action("drawer");
+    if (drawerHome && id == "viewMode")
+        return catalog->browser.menu(router, ui.get(id));
+    if (id == "lanes")
+        return lanes->open();
+    if (id == "density")
+    {
+        action("layoutTab");
+        tree.rowHeight = tree.rowHeight == 26 ? 36.f : 26.f;
+        tree.indent = tree.rowHeight == 26 ? 10.f : 16.f;
+        ui.update([this] { layout(); });
+        ui.updateTree(tree, state.selected);
+        tree.reveal(state.selected);
+        return;
+    }
+    if (id == "freeze")
+    {
+        catalog->freeze = !catalog->freeze;
+        action("galleryTab");
+        action("desktopTab");
+        return;
+    }
+    if (id == "jump")
+    {
+        Menu destinations;
+        for (int i = 0; i < 100; ++i)
+            destinations.push_back({std::to_string(i * 101), std::format("{} {:04}", state.zh ? "资源" : "Asset", i * 101)});
+        router.menus.context(ui.get("menu").GetAbsoluteOffset(), std::move(destinations), [this](auto &target) {
+            action("galleryTab");
+            action("desktopTab");
+            ui.input("itemSearch").SetValue("");
+            ui.update([this] { layout(); });
+            catalog->update();
+            catalog->browser.revealId(std::stoi(target));
+            ui.get("itemArea").Focus(true);
+            ui.text("dropZone", (state.zh ? "已定位 #" : "Located #") + target);
+        });
+        return;
+    }
     if (pages.select(id))
     {
         host.cancel();
@@ -316,6 +423,17 @@ void Showcase::action(const std::string &id)
         restart = true;
     localize();
 }
+void Showcase::selectRow(int index)
+{
+    if (SDL_GetModState() & SDL_KMOD_CTRL)
+    {
+        extraRows.insert(state.selected);
+        extraRows.erase(index);
+    }
+    else
+        extraRows.clear();
+    state.selected = index;
+}
 void Showcase::press(Canvas &c, Point screen)
 {
     if (state.gallery)
@@ -325,7 +443,7 @@ void Showcase::press(Canvas &c, Point screen)
     {
         int index = tree.press(screen - c.GetAbsoluteOffset());
         if (index >= 0)
-            state.selected = index;
+            selectRow(index);
     }
     if (c.GetId() == "time" || c.GetId() == "tryTime")
     {
@@ -392,8 +510,25 @@ void Showcase::events()
     {
         if (e.type == SDL_EVENT_RENDER_DEVICE_RESET || e.type == SDL_EVENT_RENDER_DEVICE_LOST)
             restart = true;
-        router.dispatch(e);
+        route(e);
     }
+}
+void Showcase::route(const SDL_Event &e)
+{
+    if (drawerHome && e.type == SDL_EVENT_KEY_DOWN && e.key.key == SDLK_ESCAPE &&
+        !host.composing() && !router.modal() && !host.captured())
+    {
+        auto *focus = host.context().GetFocusElement();
+        if (!focus || focus == &ui.get("itemSearch") ||
+            (focus->GetTagName() != "input" && focus->GetTagName() != "textarea"))
+            return action("drawer");
+    }
+    if (lanes->route(e))
+        return;
+    if (ui.get("formsLayer").IsVisible(true) || ui.get("laneLayer").IsVisible(true))
+        router.dispatchForm(e);
+    else
+        router.dispatch(e);
 }
 bool Showcase::frame(const char *snapshot)
 {
@@ -413,9 +548,10 @@ bool Showcase::frame(const char *snapshot)
     ui.text("fps", std::format("{} × {}    /    {:.0f}%", scene.target.side, scene.target.side,
                                host.context().GetDensityIndependentPixelRatio() * 100));
     ui.update([this] { layout(); });
-    if (state.gallery)
+    forms->update();
+    if (state.gallery || drawerHome)
         catalog->update();
-    else
+    if (!state.gallery)
         ui.updateTree(tree, state.selected);
     if (!host.begin(snapshot))
         return false;
