@@ -13,7 +13,12 @@ try
     kit::Host host("Routing", "auto", false);
     auto &ctx = host.context();
     auto *doc = ctx.LoadDocumentFromMemory(R"(
-        <rml><head><style>.hidden { display:none; } .skip { focus:none; }</style></head>
+        <rml><head><style>
+        .hidden { display:none; } .skip { focus:none; }
+        body { margin:0; width:100%; height:100%; }
+        .overlay, .kitMenu { position:absolute; }
+        .overlay { left:0; top:0; right:0; bottom:0; }
+        </style></head>
         <body><button id="open" access="O">Open</button><button id="more">More</button>
         <div id="panel" class="hidden">
         <div class="hidden"><button id="first">Hidden</button></div>
@@ -93,6 +98,8 @@ try
     host.capture(*el("b"), [](auto) {}, nullptr, [&](bool ok) { if (!ok) ++canceled; });
     SDL_Event resize{};
     resize.type = SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED;
+    resize.window.data1 = 960;
+    resize.window.data2 = 640;
     router.dispatchForm(resize);
     check(canceled == 1 && !host.captured(), "independent resize cancellation");
     host.capture(*el("b"), [](auto) {}, nullptr, [&](bool ok) { if (!ok) ++canceled; });
@@ -100,7 +107,7 @@ try
                       SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED, SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED,
                       SDL_EVENT_WINDOW_RESTORED, SDL_EVENT_WINDOW_FOCUS_GAINED})
     {
-        SDL_Event e{};
+        SDL_Event e = resize;
         e.type = type;
         router.dispatchForm(e);
         check(form.open() && !router.menus.active() && !host.captured(), "window policy");
@@ -126,6 +133,11 @@ try
     SDL_Event wheel{};
     wheel.type = SDL_EVENT_MOUSE_WHEEL;
     wheel.wheel.y = 1;
+    auto &menu = *el("kitMenu0_1000")->GetParentNode();
+    const auto inside = (menu.GetAbsoluteOffset() + kit::Point{menu.GetClientWidth(), menu.GetClientHeight()} * .5f) /
+                        SDL_GetWindowPixelDensity(host.window());
+    wheel.wheel.mouse_x = inside.x;
+    wheel.wheel.mouse_y = inside.y;
     router.dispatch(wheel);
     check(!el("kitMenu0_1000"), "wheel changes slice");
     key(SDLK_HOME);
@@ -139,6 +151,11 @@ try
     router.menus.context({}, std::move(disabled), {});
     key(SDLK_END);
     wheel.wheel.y = -1;
+    wheel.wheel.mouse_x = float(ctx.GetDimensions().x - 1) / SDL_GetWindowPixelDensity(host.window());
+    router.dispatch(wheel);
+    check(el("kitMenu0_0") && router.menus.active(), "outside wheel moved menu");
+    wheel.wheel.mouse_x = 8;
+    wheel.wheel.mouse_y = 8;
     router.dispatch(wheel);
     check(!el("kitMenu0_0") && el("kitMenu0_1"), "all disabled can still scroll");
     router.dismiss();

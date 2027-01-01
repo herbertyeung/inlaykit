@@ -33,8 +33,17 @@ void gestures(kit::Host &host, kit::Router &router, kit::View &view)
         event.button.x = x;
         host.route(event);
     };
+    host.capture(area, [](auto) {});
+    router.dragNumber(area, {0, 0}, number);
+    check(host.captured(), "invalid drag canceled another capture");
+    host.cancel();
+    unchanged();
     slide();
     check(host.captured() && number.read() && !field.IsClassSet("invalid"), "no preview");
+    router.dragNumber(area, {0, 0}, number);
+    check(!host.captured(), "drag reused a rolled-back preview");
+    unchanged();
+    slide();
     host.cancel();
     unchanged();
     slide();

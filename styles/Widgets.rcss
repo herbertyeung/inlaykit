@@ -39,7 +39,6 @@ button:disabled,input:disabled,.disabled { opacity:0.45; cursor:default; }
 .kitMark.icon { left:5dp; font-size:13dp; }
 .kitGlyph { left:25dp; top:0; font-size:14dp; }
 .kitCaption, .kitHint { top:0; overflow:hidden; text-overflow:ellipsis; }
-.kitHint { max-width:122dp; }
 .kitHeading { font-size:var(--small); font-weight:bold; color:var(--muted); }
 .kitEntry.kitDanger { color:var(--danger); }
 .kitEntry.disabled { opacity:1; color:var(--muted); }

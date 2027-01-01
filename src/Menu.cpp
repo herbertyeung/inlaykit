@@ -131,6 +131,7 @@ void MenuBar::render()
     auto size = Point(ctx.GetDimensions()) / ctx.GetDensityIndependentPixelRatio();
     const float width = menuWidth(layer.get());
     auto &style = static_cast<MenuLayer *>(layer.get())->decorate;
+    const int hintWidth = style ? 122 : 74;
     std::string html;
     for (size_t d = 0; d < stack.size(); ++d)
     {
@@ -186,10 +187,11 @@ void MenuBar::render()
                     html += std::format(R"(<div class="kitGlyph icon">{}</div>)", encode(info.icon));
             }
             html += std::format(R"(<div class="kitCaption" style="left:{}dp;right:{}dp;">{}</div>)",
-                                heading ? 9 : style ? 48 : 26, heading || hint.empty() ? 8 : style ? 134 : 86,
+                                heading ? 9 : style ? 48 : 26, heading || hint.empty() ? 8 : hintWidth + 12,
                                 encode(a.title));
             if (!heading)
-                html += std::format(R"(<div class="kitHint">{}</div>)", encode(hint));
+                html += std::format(R"(<div class="kitHint" style="max-width:{}dp;">{}</div>)",
+                                    hintWidth, encode(hint));
             html += "</div>";
         }
         html += "</div>";
@@ -348,7 +350,7 @@ bool MenuBar::route(const SDL_Event &e, float density)
     {
         const auto mouse = Point{e.wheel.mouse_x, e.wheel.mouse_y} *
                            (density / doc.GetContext()->GetDensityIndependentPixelRatio());
-        size_t depth = stack.size() - 1;
+        size_t depth = stack.size();
         for (size_t d = stack.size(); d-- > 0;)
         {
             const auto &candidate = stack[d];
@@ -360,6 +362,8 @@ bool MenuBar::route(const SDL_Event &e, float density)
                 break;
             }
         }
+        if (depth == stack.size())
+            return true;
         auto &l = stack[depth];
         int delta = e.wheel.y > 0 ? -1 : e.wheel.y < 0 ? 1 : 0;
         if (e.wheel.direction == SDL_MOUSEWHEEL_FLIPPED)

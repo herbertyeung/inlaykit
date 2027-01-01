@@ -41,11 +41,17 @@ void Router::dragNumber(Rml::Element &area, Point screen, NumericInput &input)
 {
     if (input.field.IsDisabled())
         return;
-    if (host.captured())
-        host.cancel();
     auto start = input.read();
     if (!start)
         return;
+    if (host.captured())
+    {
+        // Rolling back a preview can restore different text on this same field.
+        host.cancel();
+        start = input.read();
+        if (input.field.IsDisabled() || !start)
+            return;
+    }
     float ratio = host.context().GetDensityIndependentPixelRatio();
     float width = float(host.context().GetDimensions().x);
     numberGesture(
