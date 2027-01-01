@@ -1,0 +1,11 @@
+@PACKAGE_INIT@
+if("@extension@" STREQUAL "Workspace")
+    set_and_check(@package@_STYLE_DIR "@PACKAGE_CMAKE_INSTALL_DATADIR@/EditorKitWorkspace")
+endif()
+include(CMakeFindDependencyMacro)
+find_dependency(@brand@ 0.1.2 EXACT CONFIG COMPONENTS @component@)
+include("${CMAKE_CURRENT_LIST_DIR}/../EditorKit@extension@/@extension@Targets.cmake")
+if(NOT TARGET InlayKit::@extension@)
+    add_library(InlayKit::@extension@ ALIAS EditorKit::@extension@)
+endif()
+check_required_components(@package@)

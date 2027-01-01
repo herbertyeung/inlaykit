@@ -2,10 +2,12 @@
 #include <kit/ItemView.hpp>
 #include <kit/Router.hpp>
 struct Showcase;
-class Gallery
+class Gallery : private Rml::EventListener
 {
   public:
     explicit Gallery(Showcase &);
+    ~Gallery() override;
+    bool freeze = false;
     bool action(const std::string &id);
     void localize();
     void layout();
@@ -18,6 +20,7 @@ class Gallery
     void connect();
 
   private:
+    void ProcessEvent(Rml::Event &) override;
     void matrix();
     void message(const std::string &s);
     Showcase &app;

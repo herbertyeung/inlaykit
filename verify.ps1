@@ -7,7 +7,7 @@ try {
     $drivers=@('direct3d12','vulkan')
     if ($WindowsUI) {
         Write-Warning "Only Vulkan window tests excluded; Vulkan offscreen checks remain enabled."
-        $filters=@('-E','^(gallery|showcase)_vulkan$')
+        $filters=@('-E','^(gallery|showcase|quality_ui)_vulkan$')
         $drivers=@('direct3d12')
     }
     ctest --test-dir build -C Release --output-on-failure --no-tests=error @filters | Tee-Object build/tests.txt

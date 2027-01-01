@@ -18,23 +18,40 @@ void Router::scrub(Canvas &area, Point screen, float &phase)
 void Router::numberGesture(Rml::Element &area, NumericInput &input, std::function<void(Point)> move,
                            Rml::Element *space)
 {
+    // Finish a replaced gesture before snapshotting its possibly shared field.
+    if (host.captured())
+        host.cancel();
     auto initial = input.field.GetValue();
+    auto reset = input.resetValue;
+    bool invalid = input.field.IsClassSet("invalid");
     auto baseline = input.baseline;
-    host.capture(area, std::move(move), space, [this, &input, initial, baseline](bool accepted) {
-        if (!accepted)
+    host.capture(area, std::move(move), space, [this, &input, initial, baseline, reset, invalid](bool accepted) {
+        if (!accepted || input.field.IsDisabled() || initial == input.field.GetValue())
         {
             input.baseline = baseline;
+            input.resetValue = reset;
             input.field.SetValue(initial);
+            input.field.SetClass("invalid", invalid);
         }
-        else if (initial != input.field.GetValue())
+        else
             submit(input);
     });
 }
 void Router::dragNumber(Rml::Element &area, Point screen, NumericInput &input)
 {
-    auto start = input.read();
-    if (!start || input.field.IsDisabled())
+    if (input.field.IsDisabled())
         return;
+    auto start = input.read();
+    if (!start)
+        return;
+    if (host.captured())
+    {
+        // Rolling back a preview can restore different text on this same field.
+        host.cancel();
+        start = input.read();
+        if (input.field.IsDisabled() || !start)
+            return;
+    }
     float ratio = host.context().GetDensityIndependentPixelRatio();
     float width = float(host.context().GetDimensions().x);
     numberGesture(

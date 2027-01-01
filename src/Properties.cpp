@@ -17,15 +17,71 @@ void previewState(Rml::Element &sample, VisualState state)
     if (auto *control = dynamic_cast<Rml::ElementFormControl *>(&sample))
         control->SetDisabled(state == VisualState::Disabled);
 }
-std::optional<float> NumericInput::read() const
+namespace
 {
-    auto value = field.GetValue();
-    float result = 0;
+template <typename T>
+std::optional<T> parseNumber(const std::string &value, T minimum, T maximum)
+{
+    T result = 0;
     auto end = value.data() + value.size();
     auto [ptr, code] = std::from_chars(value.data(), end, result);
     if (code != std::errc{} || ptr != end || !std::isfinite(result) || result < minimum || result > maximum)
         return {};
     return result;
+}
+} // namespace
+DecimalDraft::DecimalDraft(Rml::ElementFormControlInput &control, double minimum, double maximum,
+                           std::string unit)
+    : field(control), low(minimum), high(maximum), suffix(std::move(unit))
+{
+    if (!std::isfinite(low) || !std::isfinite(high) || low > high)
+        throw std::invalid_argument("Invalid decimal range");
+}
+void DecimalDraft::begin(std::optional<double> value)
+{
+    if (value && (!std::isfinite(*value) || *value < low || *value > high))
+        throw std::invalid_argument("Invalid decimal value");
+    baseline = value ? std::format("{}", *value) : "";
+    cancel();
+}
+void DecimalDraft::cancel()
+{
+    field.SetValue(baseline);
+    if (field.GetValue() != baseline)
+        throw std::invalid_argument("Decimal draft requires a non-truncating text input");
+    field.SetClass("invalid", false);
+}
+bool DecimalDraft::mixed() const
+{
+    return baseline.empty() && field.GetValue().empty();
+}
+std::optional<double> DecimalDraft::read() const
+{
+    return parseNumber(field.GetValue(), low, high);
+}
+bool DecimalDraft::commit(const std::function<bool(double)> &apply)
+{
+    if (field.IsDisabled() || !field.IsVisible(true))
+        return false;
+    auto text = field.GetValue();
+    if (text != baseline)
+    {
+        auto value = parseNumber(text, low, high);
+        auto old = parseNumber(baseline, low, high);
+        bool changed = value && (!old || *value != *old || std::signbit(*value) != std::signbit(*old));
+        if (!value || (changed && (!apply || !apply(*value))))
+        {
+            field.SetClass("invalid", true);
+            return false;
+        }
+        baseline = std::move(text);
+    }
+    field.SetClass("invalid", false);
+    return true;
+}
+std::optional<float> NumericInput::read() const
+{
+    return parseNumber(field.GetValue(), minimum, maximum);
 }
 void NumericInput::set(float value)
 {

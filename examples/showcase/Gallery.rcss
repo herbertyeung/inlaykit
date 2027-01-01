@@ -120,3 +120,8 @@ button.nav:focus-visible, button.tab:focus-visible { border:1dp var(--accent); }
     .example { top:44dp; bottom:9dp; }
     #feedback, #tryTitle { top:10dp; }
 }
+
+#desktopPage.drawer { left:0; right:0; top:auto; bottom:34dp; height:50%; min-height:238dp;
+    background-color:var(--panel); border:10dp var(--panel); z-index:4; }
+#closeDrawer { display:none; }
+#desktopPage.drawer #closeDrawer { display:block; left:212dp; top:0; width:74dp; height:28dp; }

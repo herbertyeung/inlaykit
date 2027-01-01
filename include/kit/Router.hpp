@@ -14,6 +14,8 @@ class Router final : private Rml::EventListener
     Router(const Router &) = delete;
     Router &operator=(const Router &) = delete;
     void dispatch(SDL_Event event);
+    // Use instead of dispatch for routers whose popups are persistent forms.
+    void dispatchForm(SDL_Event event);
     void open(Popup &, int focusIndex = 0, Rml::Element *invoker = nullptr);
     void scrub(Canvas &, Point screen, float &phase);
     void edit(Canvas &, Point screen, Curve &);

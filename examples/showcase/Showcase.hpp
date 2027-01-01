@@ -5,6 +5,7 @@
 #include "Sculpture.hpp"
 #endif
 #include <kit/Router.hpp>
+#include <set>
 
 struct Settings
 {
@@ -20,6 +21,8 @@ struct Settings
     int material = 0, rows = 1000, selected = 1;
 };
 class Gallery;
+class Forms;
+class LaneDemo;
 struct Showcase
 {
     Showcase(kit::Host &, Settings &);
@@ -42,23 +45,30 @@ struct Showcase
     kit::Curve curve;
     std::unique_ptr<Gallery> catalog;
     kit::Router router;
+    std::unique_ptr<Forms> forms;
+    std::unique_ptr<LaneDemo> lanes;
     bool quit = false, restart = false;
     int grid = 1;
     std::vector<kit::Row> rows;
     void action(const std::string &id);
     void bind(int count);
     void events();
+    void route(const SDL_Event &);
     bool frame(const char *snapshot = nullptr);
     void localize();
     void sync();
     void paintPreview(kit::Canvas &);
 
   private:
+    void selectRow(int);
+    std::set<int> extraRows;
+    Rml::Element *drawerHome = nullptr;
     void press(kit::Canvas &, kit::Point);
     void layout();
     float width() const;
     Uint64 last = 0;
 };
+void qualityReview(Showcase &, bool);
 void interactions(Showcase &);
 void galleryTests(Showcase &);
 void galleryBenchmark(Showcase &);

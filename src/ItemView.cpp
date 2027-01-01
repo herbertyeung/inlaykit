@@ -82,6 +82,14 @@ void ItemView::reveal(int index)
     int row = index / columns;
     scroll(row - std::clamp(row, offset, offset + lines - 1));
 }
+bool ItemView::revealId(int id)
+{
+    int index = indexOf(id);
+    if (index < 0)
+        return false;
+    reveal(index);
+    return true;
+}
 void ItemView::update(const Palette &p, const std::string &query, bool chinese)
 {
     if (!area.IsVisible(true))
@@ -200,11 +208,15 @@ void ItemView::paint(Canvas &c)
 }
 void ItemView::all()
 {
+    if (!count())
+        return;
     selection.ids.clear();
     for (auto i : model.order)
         selection.ids.insert(model.rows[i].id);
-    if (count() && indexOf(selection.current) < 0)
+    if (!selection.ids.contains(selection.current))
         selection.current = selection.anchor = item(0).id;
+    else if (!selection.ids.contains(selection.anchor))
+        selection.anchor = selection.current;
 }
 std::string ItemView::summary() const
 {
@@ -215,6 +227,29 @@ std::string ItemView::summary() const
 void ItemView::menu(Router &router, Rml::Element &b)
 {
     context(router, b.GetAbsoluteOffset() + Point{0, b.GetOffsetHeight()});
+}
+void ItemView::requestContext(Router &router, Point p, int index, bool keyboard)
+{
+    const int id = index < 0 ? -1 : item(index).id;
+    auto alive = GetObserverPtr();
+    if (!keyboard)
+        area.Focus(true);
+    Rml::Dictionary params;
+    params["item_id"] = id;
+    params["mouse_x"] = p.x;
+    params["mouse_y"] = p.y;
+    if (!alive || !bound || !area.DispatchEvent("kititemcontext", params, true))
+        return;
+    // A listener can rebind the model or close the drawer during dispatch.
+    if (!alive || !bound || (id >= 0 && (index >= int(count()) || item(index).id != id)))
+        return;
+    if (!keyboard && id >= 0)
+    {
+        if (!selection.ids.contains(id))
+            selection.choose(model, index, false, false);
+        selection.current = id;
+    }
+    context(router, p);
 }
 void ItemView::context(Router &router, Point p)
 {
@@ -235,13 +270,13 @@ void ItemView::context(Router &router, Point p)
     rows.push_back({"all", locale.text("edit.all", zh), SDLK_A, true, count() > 0});
     rows.push_back({"use", locale.text("items.use", zh), SDLK_RETURN, false,
                     indexOf(selection.current) >= 0 && selection.ids.contains(selection.current)});
-    router.menus.context(p, std::move(rows), [this, alive = GetObserverPtr()](auto &id) {
+    router.menus.context(p, std::move(rows), [this, alive = GetObserverPtr(), target = selection.current](auto &id) {
         if (!alive || !bound)
             return;
         if (id == "use")
         {
-            if (activate)
-                activate(selection.current);
+            if (activate && target == selection.current && selection.ids.contains(target) && indexOf(target) >= 0)
+                activate(target);
             return;
         }
         if (id == "all")
@@ -271,7 +306,7 @@ bool ItemView::route(Router &router, Host &host, const SDL_Event &e, float densi
         int i = indexOf(selection.current);
         if (key == SDLK_APPLICATION || (key == SDLK_F10 && (e.key.mod & SDL_KMOD_SHIFT)))
         {
-            context(router, area.GetAbsoluteOffset() + (i < 0 ? Point{} : position(i)));
+            requestContext(router, area.GetAbsoluteOffset() + (i < 0 ? Point{} : position(i)), i, true);
             return true;
         }
         if (key == SDLK_A && (e.key.mod & SDL_KMOD_CTRL))
@@ -342,14 +377,7 @@ bool ItemView::route(Router &router, Host &host, const SDL_Event &e, float densi
     }
     if (e.button.button == SDL_BUTTON_RIGHT)
     {
-        area.Focus(true);
-        if (index >= 0)
-        {
-            if (!selection.ids.contains(item(index).id))
-                selection.choose(model, index, false, false);
-            selection.current = item(index).id;
-        }
-        context(router, screen);
+        requestContext(router, screen, index, false);
         return true;
     }
     if (e.button.button != SDL_BUTTON_LEFT)

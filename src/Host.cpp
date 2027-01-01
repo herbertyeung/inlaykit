@@ -295,6 +295,7 @@ void Host::cancel()
     auto &s = *impl;
     auto finish = std::exchange(s.finish, {});
     bool alive = captured();
+    const bool release = s.pressed || alive || finish || s.move;
     s.owner.reset();
     s.space.reset();
     s.move = {};
@@ -303,8 +304,9 @@ void Host::cancel()
         s.pressed = false;
         context().ProcessMouseMove(-1, -1, 0);
         context().ProcessMouseButtonUp(0, 0);
-        SDL_CaptureMouse(false);
     }
+    if (release)
+        SDL_CaptureMouse(false);
     if (alive && finish)
         finish(false);
 }
@@ -319,7 +321,7 @@ void Host::route(SDL_Event e)
         SDL_SetWindowMinimumSize(window(), int(s.minimum.x * ratio), int(s.minimum.y * ratio));
         return;
     }
-    if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST)
+    if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST || e.type == SDL_EVENT_WINDOW_MINIMIZED)
     {
         cancel();
         if (s.editing)

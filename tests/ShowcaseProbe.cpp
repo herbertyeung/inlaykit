@@ -39,7 +39,7 @@ struct Input
             e.button.button = button;
             e.button.clicks = clicks;
         }
-        app.router.dispatch(e);
+        app.route(e);
     }
     void click(const char *id)
     {
@@ -53,7 +53,7 @@ struct Input
         e.type = SDL_EVENT_KEY_DOWN;
         e.key.key = code;
         e.key.mod = mod;
-        app.router.dispatch(e);
+        app.route(e);
     }
     void right(const char *id)
     {
@@ -633,4 +633,129 @@ void benchmark(Showcase &a, int seconds)
         measure(4, 10000, 0);
         measure(10, 100000, 0);
     }
+}
+
+void qualityReview(Showcase &app, bool capture)
+{
+    Input input{app};
+    auto &ui = app.ui;
+    auto snapshot = [&](const char *name) {
+        check(app.frame() && app.frame(capture ? name : nullptr), name);
+    };
+    snapshot("quality-layout.png");
+    {
+        kit::MenuBar plain(*ui.get("menu").GetOwnerDocument());
+        plain.context({}, {{"save", "Long menu caption for the shortcut layout", SDLK_PRINTSCREEN, true}}, {});
+        auto &entry = ui.get("kitMenu0_0");
+        Rml::ElementList captions, hints;
+        entry.GetElementsByClassName(captions, "kitCaption");
+        entry.GetElementsByClassName(hints, "kitHint");
+        check(captions.size() == 1 && hints.size() == 1 && hints.front()->GetOffsetWidth() > 0 &&
+              captions.front()->GetAbsoluteOffset().x + captions.front()->GetOffsetWidth() <=
+                  hints.front()->GetAbsoluteOffset().x, "shortcut overlaps menu caption");
+    }
+    input.click("menu");
+    snapshot("quality-menu.png");
+    input.click("kitMenu0_4");
+    check(app.router.modal() && ui.input("formValue0").IsVisible(true), "menu opens prompt");
+    ui.input("formValue0").SetValue("Evening");
+    input.click("formApply");
+    check(app.state.name == "Evening" && ui.input("name").GetValue() == "Evening" &&
+          ui.get("title").GetInnerRML() == "Evening", "rename did not reach playground");
+    app.action("form0");
+    check(ui.input("formValue0").GetValue() == "Evening", "rename draft out of sync");
+    ui.input("formValue0").SetValue("Discard");
+    input.key(SDLK_ESCAPE);
+    check(app.state.name == "Evening", "cancel applied rename");
+    app.action("galleryTab");
+    snapshot("quality-gallery.png");
+    for (int kind = 0; kind < 4; ++kind)
+    {
+        app.action("form" + std::to_string(kind));
+        snapshot(std::array{"quality-name.png", "quality-numeric.png", "quality-preview.png", "quality-batch.png"}[kind]);
+        if (kind == 3)
+        {
+            auto &last = ui.input("formValue95");
+            check(last.GetOffsetWidth() > .35f * ui.get("formBody").GetOffsetWidth(), "batch field width");
+            last.SetValue("900");
+            input.click("formApply");
+            check(app.host.context().GetFocusElement() == &ui.input("formValue95"), "first error");
+            snapshot("quality-error.png");
+        }
+        input.key(SDLK_ESCAPE);
+        check(!app.router.modal(), "return from form");
+    }
+    input.key(SDLK_K, SDL_Keymod(SDL_KMOD_CTRL | SDL_KMOD_SHIFT));
+    check(ui.get("laneLayer").IsVisible(true), "chord opens lanes");
+    input.key(SDLK_RIGHT);
+    input.key(SDLK_DOWN, SDL_KMOD_CTRL);
+    input.click("laneMore");
+    snapshot("quality-lanes.png");
+    input.click("laneFit");
+    auto &seconds = ui.input("laneSeconds");
+    auto checkBoundary = [&](const char *time, SDL_Keycode outward, SDL_Keycode inward, const char *nearest) {
+        seconds.SetValue(time);
+        input.click("laneSeek");
+        auto &rows = ui.canvas("laneRows");
+        check(rows.Focus(true), "focus timeline rows");
+        const auto status = ui.get("laneStatus").GetInnerRML();
+        input.key(outward);
+        check(seconds.GetValue() == time && ui.get("laneStatus").GetInnerRML() == status &&
+              app.host.context().GetFocusElement() == &rows, "outward arrow changed timeline state");
+        input.key(inward);
+        check(seconds.GetValue() == nearest, "inward arrow missed boundary key");
+    };
+    checkBoundary("1", SDLK_RIGHT, SDLK_LEFT, "0.86");
+    checkBoundary("0", SDLK_LEFT, SDLK_RIGHT, "0.18");
+    input.click("laneDone");
+    check(!app.router.modal(), "close lanes");
+    app.action("theme");
+    app.action("lang");
+    app.action("freeze");
+    snapshot("quality-items.png");
+    auto ids = app.catalog->browser.selection.ids;
+    input.right("itemArea");
+    check(app.router.modal() && app.catalog->browser.selection.ids == ids, "context keeps prior selection");
+    input.key(SDLK_ESCAPE);
+    app.action("jump");
+    input.key(SDLK_END);
+    input.key(SDLK_RETURN);
+    check(app.frame() && app.catalog->browser.selection.ids == ids, "reveal without selecting");
+    check(ui.get("itemArea").GetInnerRML().find("9999") != std::string::npos, "destination rendered");
+    app.state.selected = 21;
+    app.action("density");
+    check(app.frame() && app.tree.rowHeight == 36 &&
+          app.tree.first() <= 21 && 21 < app.tree.first() + app.tree.visible(), "density switch");
+    app.action("drawer");
+    snapshot("quality-drawer.png");
+    check(ui.get("itemArea").IsVisible(true) && !app.state.gallery, "drawer reuses browser");
+    input.key(SDLK_ESCAPE);
+    check(app.frame() && !ui.get("itemArea").IsVisible(true), "drawer closed");
+    app.action("mixed");
+    check(app.frame() && ui.input("formValue0").GetValue().empty(), "mixed without a fabricated value");
+    ui.input("formValue0").SetValue("bad");
+    input.click("formApply");
+    check(ui.input("formValue0").IsClassSet("invalid"), "invalid mixed");
+    ui.input("formValue0").SetValue("");
+    check(app.frame() && !ui.input("formValue0").IsClassSet("invalid"), "empty restores mixed");
+    input.click("formApply");
+    app.action("mixed");
+    check(ui.input("formValue0").GetValue().empty(), "untouched mixed stays mixed");
+    ui.input("formValue0").SetValue("0.1234567890123");
+    input.click("formApply");
+    app.action("mixed");
+    check(ui.input("formValue0").GetValue() == "0.1234567890123", "mixed exact edit persisted");
+    input.key(SDLK_ESCAPE);
+    app.action("dpi");
+    app.action("dpi");
+    app.action("form3");
+    snapshot("quality-light.png");
+    input.key(SDLK_ESCAPE);
+    for (int i = 0; i < 20; ++i)
+    {
+        app.action("form0");
+        input.key(SDLK_ESCAPE);
+        check(!app.router.modal(), "repeat modal close");
+    }
+    std::cout << "PASS forms, error focus, lanes, frozen context, reveal, density, reopen\n";
 }

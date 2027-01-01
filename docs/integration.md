@@ -56,10 +56,6 @@ cmake --build build/client --config Release
 ```
 
 ```powershell
-Copy-Item build/SDL3-3.4.22/lib/x64/SDL3.dll build/client/Release/
-```
-
-```powershell
 .\build\client\Release\consumer.exe direct3d12
 ```
 
@@ -186,6 +182,12 @@ canvas palette. See [the catalog theme](../examples/catalog/Main.cpp) for an
 example. If you use custom artwork, supply textures yourself; the SDL GPU
 backend doesn't load image files.
 
+## Editing and navigation components
+
+See [Editing and navigation](ui-components.md) for the optional timeline and
+workspace targets, precise fields, revisable menu state, virtual lists and
+modal input routing. The gallery and playground share the same examples.
+
 ## Known issues
 
 - If you switch fields during IME composition and the window then loses
@@ -195,7 +197,6 @@ backend doesn't load image files.
   cases are opening a menu with F10 before committing the edit, and dragging
   a typed value away and back before pressing Tab.
 - A menu opened near the bottom of a window can overlap its own button and
-  select a command on the opening click. A disabled top-level menu can still
-  respond to keyboard shortcuts.
+  select a command on the opening click.
 - Ctrl-dragging one of several selected items can remove it from the set
   passed to the drop callback.

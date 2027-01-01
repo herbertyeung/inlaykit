@@ -1,0 +1,54 @@
+/* Load after InlayKit Widgets.rcss. All controls remain standard buttons. */
+.toolbar {background-color:var(--chrome);border:1dp var(--border);border-radius:var(--radius);z-index:2;}
+.toolbar .barGrip {cursor:move;border-radius:var(--radius);}
+.toolbar .barGrip:hover {background-color:var(--hover);}
+.toolbar.locked .barGrip {cursor:default;}
+.toolbar.dragging {border-color:var(--accent);z-index:3;}
+.toolbar button {overflow:hidden;}
+.toolbar button .icon {left:0;top:0;width:31dp;height:29dp;font-size:16dp;text-align:center;line-height:29dp;pointer-events:none;}
+.toolbar .caption {left:31dp;top:0;right:2dp;text-align:left;font-size:var(--small);line-height:29dp;pointer-events:none;}
+.toolbar.icons .caption {display:none;}
+.themeSample {width:61dp;height:46dp;border:2dp var(--border);}
+button.themeSample.sampleLight {background-color:#FAFBFC;}
+button.themeSample.sampleDark {background-color:#1C242D;}
+button.themeSample:hover {border-color:var(--muted);}
+button.themeSample.chosen {border-color:var(--accent);}
+button.themeSample:focus-visible {border:3dp var(--text);}
+.themeSample div {pointer-events:none;}
+.themeSample .sampleSide {left:3dp;top:3dp;bottom:3dp;width:14dp;background-color:#141B22;}
+.sampleLight .sampleSide {background-color:#E3EBF2;}
+.themeSample .sampleLine {left:22dp;top:10dp;width:30dp;height:3dp;background-color:#34C9E3;}
+.sampleLight .sampleLine {background-color:#006E83;}
+.themeSample .second {top:21dp;width:22dp;background-color:var(--dim);}
+.kitNumber {height:28dp;}
+.kitNumber input {left:0;top:0;width:100%;height:100%;padding:0 21dp 0 4dp;text-align:right;}
+.kitNumber button.kitStep {right:1dp;width:17dp;height:13dp;line-height:13dp;font-size:9dp;color:var(--muted);background-color:transparent;border:0dp;tab-index:none;}
+.kitNumber .kitUp {top:1dp;}
+.kitNumber .kitDown {bottom:1dp;}
+.kitNumber button.kitStep:hover {background-color:var(--selected);color:var(--accent);}
+.kitNumber button.kitStep:active {background-color:var(--pressed);}
+.kitNumber input:disabled ~ button.kitStep {display:none;}
+
+/* Modal form shell. Body content scrolls independently of the title, status and actions. */
+.kitForm { left:0; right:0; top:0; bottom:0; margin:auto; width:94%; height:90%; overflow:hidden; }
+.kitPrompt { max-width:420dp; max-height:206dp; }
+.kitParameters { max-width:580dp; max-height:292dp; }
+.kitPreview { max-width:860dp; max-height:446dp; }
+.kitWorkflow { max-width:1020dp; max-height:644dp; }
+.kitFormTitle { top:0; left:16dp; right:16dp; height:42dp; line-height:42dp; font-size:var(--heading); font-weight:bold; overflow:hidden; }
+.kitFormBody { top:42dp; bottom:82dp; left:2%; width:96%; overflow-y:auto; overflow-x:hidden; }
+/* RmlUi reserves the scrollbar box width before resolving percentage children. */
+.kitFormBody scrollbarvertical { width:12dp; }
+.kitFormBody scrollbarvertical slidertrack { background-color:var(--field); }
+.kitFormBody scrollbarvertical sliderbar { width:10dp; min-height:26dp; background-color:var(--muted); border-radius:3dp; }
+.kitFormBody scrollbarvertical sliderbar:hover { background-color:var(--accent); }
+.kitFormStatus { bottom:50dp; left:16dp; right:16dp; height:28dp; line-height:28dp; color:var(--muted); overflow:hidden; }
+.kitFormStatus.invalid { color:var(--danger); }
+.kitFormFooter { bottom:0; left:0; right:0; height:50dp; border-top:1dp var(--border); }
+.kitFormFooter button { top:9dp; width:110dp; height:30dp; line-height:28dp; }
+.kitFormFooter .primary { right:12dp; }
+.kitFormFooter .cancel { right:130dp; }
+.kitFormRow { position:relative; width:98%; height:42dp; }
+.kitFormRow input { left:37%; top:4dp; width:52%; height:30dp; line-height:28dp; }
+.kitFormRow .name { top:4dp; left:4dp; width:35%; line-height:30dp; overflow:hidden; }
+.kitFormRow .unit { top:4dp; left:91%; line-height:30dp; color:var(--muted); }

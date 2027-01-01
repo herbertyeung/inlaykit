@@ -37,6 +37,11 @@ button:disabled,input:disabled,.disabled { opacity:0.45; cursor:default; }
 .kitHint { right:10dp; top:0; font-size:var(--small); color:var(--muted); }
 .kitMark { left:7dp; top:0; color:var(--accent); }
 .kitMark.icon { left:5dp; font-size:13dp; }
+.kitGlyph { left:25dp; top:0; font-size:14dp; }
+.kitCaption, .kitHint { top:0; overflow:hidden; text-overflow:ellipsis; }
+.kitHeading { font-size:var(--small); font-weight:bold; color:var(--muted); }
+.kitEntry.kitDanger { color:var(--danger); }
+.kitEntry.disabled { opacity:1; color:var(--muted); }
 .kitSeparator { left:9dp; right:9dp; height:1dp; background-color:var(--border); }
 input.numeric { cursor:ew-resize; }
 input.numeric:focus { cursor:text; }

@@ -1,0 +1,18 @@
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
+
+function(kit_install_extension target extension component)
+    set(export_dir "${CMAKE_INSTALL_LIBDIR}/cmake/EditorKit${extension}")
+    install(TARGETS ${target} EXPORT ${extension}Targets ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}")
+    install(EXPORT ${extension}Targets NAMESPACE EditorKit:: DESTINATION "${export_dir}")
+    install(DIRECTORY include/ DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
+    foreach(brand IN ITEMS InlayKit EditorKit)
+        set(package "${brand}${extension}")
+        set(dest "${CMAKE_INSTALL_LIBDIR}/cmake/${package}")
+        set(config "${CMAKE_CURRENT_BINARY_DIR}/${package}Config")
+        configure_package_config_file("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/ExtensionConfig.cmake.in"
+            "${config}.cmake" INSTALL_DESTINATION "${dest}" PATH_VARS CMAKE_INSTALL_DATADIR)
+        write_basic_package_version_file("${config}Version.cmake" COMPATIBILITY ExactVersion)
+        install(FILES "${config}.cmake" "${config}Version.cmake" DESTINATION "${dest}")
+    endforeach()
+endfunction()

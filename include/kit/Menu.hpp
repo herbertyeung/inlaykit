@@ -13,13 +13,19 @@ struct Action
     {
         Plain,
         Check,
-        Radio
+        Radio,
+        Heading
     } mark = Plain;
     bool checked = false;
     std::vector<Action> children;
     std::string shortcut() const;
 };
 using Menu = std::vector<Action>;
+struct MenuAppearance
+{
+    std::string icon, disabledReason;
+    bool danger = false, shift = false;
+};
 class MenuBar
 {
   public:
@@ -29,6 +35,9 @@ class MenuBar
     std::vector<std::string> buttons;
     std::function<Menu(const std::string &)> build;
     std::function<void(const std::string &)> execute;
+    // Called for visible rows and shortcut matching. No side effects.
+    using Decorator = std::function<MenuAppearance(const Action &)>;
+    void decorate(Decorator);
     void open(const std::string &button);
     void context(Point screen, Menu, std::function<void(const std::string &)>);
     void highlight(int index);
@@ -45,7 +54,7 @@ class MenuBar
     {
         Menu rows;
         Point pos;
-        int index = -1;
+        int index = -1, first = 0, end = 0;
     };
     Rml::ElementDocument &doc;
     Rml::ObserverPtr<Rml::Element> layer;
