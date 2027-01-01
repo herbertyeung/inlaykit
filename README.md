@@ -105,6 +105,10 @@ files, event handling and object lifetimes. The C++ namespace is `kit`.
 Existing projects can still use `find_package(EditorKit)` and `EditorKit::`
 targets.
 
+Open **View** in the gallery or playground to try a scrolling form, mixed
+values, the asset drawer and keyframe selection across tracks. See
+[Editing and navigation](docs/ui-components.md) for the APIs and CMake targets.
+
 ## Status
 
 This is a preview for Windows x64 with MSVC. The supplied host owns one

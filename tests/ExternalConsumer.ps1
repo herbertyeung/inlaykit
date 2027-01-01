@@ -46,8 +46,8 @@ foreach ($mode in 'widgets','package','legacy','source') {
     $dir = "$root/$mode"
     $options = @(switch ($mode) {
         'widgets' { '-DWITH_HOST=OFF'; "-DCMAKE_PREFIX_PATH=$root/moved SDK;$root/freetype"; '-DCMAKE_DISABLE_FIND_PACKAGE_SDL3=ON' }
-        'package' { "-DCMAKE_PREFIX_PATH=$root/moved SDK;$root/freetype;$root/sdl" }
-        'legacy' { '-DKIT_PACKAGE=EditorKit'; "-DCMAKE_PREFIX_PATH=$root/moved SDK;$root/freetype;$root/sdl" }
+        'package' { '-DQUALIFY_RELEASE=ON'; "-DCMAKE_PREFIX_PATH=$root/moved SDK;$root/freetype;$root/sdl" }
+        'legacy' { '-DKIT_PACKAGE=EditorKit'; '-DQUALIFY_RELEASE=ON'; "-DCMAKE_PREFIX_PATH=$root/moved SDK;$root/freetype;$root/sdl" }
         'source' { "-DEDITOR_KIT=$Source"; "-DKIT_DEPS=$Dependencies"; '-DKIT_GL3=OFF' }
     })
     cmake -S "$root/consumer" -B $dir -G 'Visual Studio 18 2026' -A x64 @options
@@ -56,7 +56,10 @@ foreach ($mode in 'widgets','package','legacy','source') {
     if ($mode -eq 'widgets') {
         & "$dir/Release/consumer.exe"
     } else {
-        Copy-Item "$root/sdl/lib/x64/SDL3.dll" "$dir/Release/"
+        if ($mode -in 'package','legacy') {
+            CheckPaths (Get-Item "$dir/installed.vcxproj")
+            & "$dir/Release/installed.exe" direct3d12
+        }
         & "$dir/Release/consumer.exe" direct3d12
         & "$dir/Release/consumer.exe" vulkan
         if ($mode -eq 'package') {& "$dir/Release/consumer.exe" gl}
