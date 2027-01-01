@@ -1,5 +1,9 @@
 #pragma once
+#include <cstddef>
 #include <kit/Controls.hpp>
+#include <optional>
+#include <span>
+#include <vector>
 
 namespace kit
 {
@@ -9,6 +13,7 @@ struct TimeWindow
     double duration = 1, first = 0, last = 1;
     void fit(double length);
     void zoom(double multiplier, double anchor);
+    // A fraction of the visible interval, not the full clip duration.
     void pan(double fraction);
     void reveal(double time);
     double at(double x) const;

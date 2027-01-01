@@ -45,6 +45,12 @@ int main()
     require(groupTimes(view, times, 640, Markers::Endpoints).empty());
     require(std::abs(view.at(.36) - anchor) < 1.e-12);
     require(check(Markers::Auto, 640) == check(Markers::All, 640));
+    const auto beforePan = view.first;
+    const auto visible = view.last - view.first;
+    view.pan(.25);
+    require(std::abs(view.first - beforePan - visible * .25) < 1.e-12);
+    view.reveal(1.75);
+    require(std::abs(view.at(.5) - 1.75) < 1.e-12);
     view.pan(1000);
     require(view.last == view.duration);
     view.reveal(0);

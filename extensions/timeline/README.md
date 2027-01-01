@@ -6,8 +6,10 @@ This C++20 extension depends on InlayKit 0.1.2 Widgets, not SDL. Use
 
 Keep one ascending array of finite double times per track, in the same units
 as the playhead. Duplicates are valid. Use `TimeWindow::fit` to reset the
-view. The zoom anchor is a fraction of its width, and pan uses a fraction of
-its duration. `unit` can return coordinates outside the view; `at` clamps.
+view. The zoom anchor is a fraction of its width. `pan(fraction)` moves by
+`fraction * (last - first)`, clamped to the clip. For a two-second view,
+`pan(0.25)` moves half a second at any zoom level. `unit` can return
+coordinates outside the view; `at` clamps.
 `presence` distinguishes an exact time from a nearby key within the supplied
 tolerance. `nearestTime` returns the original time.
 
