@@ -8,7 +8,7 @@ after `Widgets.rcss`. The extension depends on InlayKit 0.1.2 Host.
 - `kit::SplashWindow` shows a centered, borderless 16:9 image before host initialization. Pass a borrowed SDL surface and preferred width. On the main thread call `close()` after presentation, before host destruction.
 
 - `kit::Toolbar` stores a normalized viewport anchor, docking edge, orientation and lock/label flags. Persist it with the host's workspace. Layout changes never write document data.
-- `kit::ToolbarGroup` borrows an element with class `toolbar`, its `barGrip` canvas and stable `Toolbar` state. Use standard buttons, with `icon` and `caption` children. Bind grip painting once. During layout supply visible buttons, text width and reserved `ToolRect` areas in dp, locked groups first. A failed layout returns false; callers can retry with a larger area. Use `drag` on a grip press and `menu` on a context request. All screen input is in physical pixels.
+- `kit::ToolbarGroup` borrows an element with class `toolbar`, its `barGrip` canvas and stable `Toolbar` state. Use standard buttons, with `icon` and `caption` children. Bind grip painting once. During layout supply visible buttons, the widest caption text width (excluding the icon and padding) and reserved `ToolRect` areas in dp, locked groups first. A failed layout returns false; callers can retry with a larger area. Use `drag` on a grip press and `menu` on a context request. All screen input is in physical pixels.
 - `kit::Dialog` derives from `Popup`. Register buttons in the focus list and use `keepOpen` for commands that stay in the dialog. Body and backdrop clicks are ignored. When all forms on a router are dialogs, call `Dialog::routeWindowEvent(host, router, event)` before dispatch and consume handled events. Escape and close commands remain with the router. Dismiss and destroy the dialog before destroying its overlay.
 - `kit::NumberSteppers` binds one numeric text input per positioned wrapper with `bind(view, inputId, step)`. Route button commands to `command` and non-modal keyboard events to `key`. Position and hide the wrapper as a unit. Arrows change draft text only; validation and submission remain with the caller.
 - `kit::PopupField` attaches to a text input registered in `Popup` choices and `keepOpen`. Let `route` handle editing keys before router dispatch and `skipHidden` follow it, except while menus are active.
@@ -30,6 +30,7 @@ The same markup accepts `kitPrompt`, `kitParameters`, `kitPreview` or
 The title, status line and footer do not scroll. Register only actual controls.
 
 ```html
+<button id="trigger">Playback settings</button>
 <div id="dialog" class="overlay scrim hidden">
   <div class="pop kitForm kitParameters">
     <div class="kitFormTitle">Playback</div>

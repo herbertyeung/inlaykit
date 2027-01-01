@@ -1,5 +1,6 @@
 #include <Forms.hpp>
 #include <iostream>
+#include <memory>
 
 namespace
 {
@@ -12,6 +13,19 @@ void check(bool ok, const char *message)
 int main()
 try
 {
+    {
+        const auto initial = SDL_WasInit(SDL_INIT_VIDEO);
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> image(
+            SDL_CreateSurface(16, 9, SDL_PIXELFORMAT_RGBA32), SDL_DestroySurface);
+        check(image != nullptr, "splash image");
+        kit::SplashWindow splash;
+        check(!splash.show("Invalid size", *image, 0) && !splash.windowId() &&
+              SDL_WasInit(SDL_INIT_VIDEO) == initial, "failed splash retained video");
+        check(splash.show("Preview", *image, 160) && splash.windowId(), "retry splash");
+        auto id = splash.windowId();
+        check(!splash.show("Invalid size", *image, 0) && !splash.windowId() &&
+              !SDL_GetWindowFromID(id) && SDL_WasInit(SDL_INIT_VIDEO) == initial, "replace splash");
+    }
     kit::Host host("Workspace forms");
     auto &ctx = host.context();
     ctx.SetDefaultScrollBehavior(Rml::ScrollBehavior::Instant, 1.f);
@@ -20,12 +34,16 @@ try
         <link type="text/rcss" href="Tokens.rcss"/>
         <link type="text/rcss" href="Widgets.rcss"/>
         <link type="text/rcss" href="Workspace.rcss"/>
-        </head><body><button id="menu">View</button></body></rml>)");
+        </head><body><button id="menu">View</button><input id="name" type="text" maxlength="36"/>
+        <div class="toolbar" id="toolbar"><canvas class="barGrip" id="grip"/>
+        <button id="tool"><div class="caption" id="caption">Example</div></button></div>
+        </body></rml>)");
     check(doc != nullptr, "forms document");
     doc->Show();
     kit::View view(*doc);
     kit::Router router(host, *doc);
-    Forms forms(host, router, view);
+    std::string name = "Take 01";
+    Forms forms(host, router, view, name);
     router.command = [&](const auto &id) { forms.action(id); };
     auto tick = [&] { ctx.Update(); forms.update(); ctx.Update(); };
     auto escape = [&] {
@@ -42,6 +60,14 @@ try
         router.chinese = scale >= 1.5f;
         view.theme(router.chinese);
         view.update();
+        kit::Toolbar bar;
+        bar.labels = true;
+        kit::ToolbarGroup group{view.get("toolbar"), view.canvas("grip"), bar};
+        std::vector<kit::ToolRect> occupied;
+        Rml::Element *buttons[] = {&view.get("tool")};
+        check(group.layout({500, 200}, 100, buttons, occupied), "toolbar layout");
+        tick();
+        check(view.get("caption").GetClientWidth() >= 100 * scale, "toolbar caption truncated");
         for (int kind = 0; kind < 4; ++kind)
         {
             forms.open(kind);

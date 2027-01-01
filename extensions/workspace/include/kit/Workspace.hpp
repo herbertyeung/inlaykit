@@ -4,10 +4,16 @@
 #include <charconv>
 #include <cmath>
 #include <format>
+#include <functional>
 #include <kit/Router.hpp>
 #include <optional>
 #include <span>
+#include <stdexcept>
+#include <string>
+#include <string_view>
 #include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace kit
 {
@@ -33,7 +39,9 @@ class SplashWindow
         close();
         if (!SDL_InitSubSystem(SDL_INIT_VIDEO))
             return false;
-        video = true;
+        // Stage ownership locally so a failed show is immediately retryable.
+        SplashWindow pending;
+        pending.video = true;
         SDL_Rect display{};
         if (!SDL_GetDisplayBounds(SDL_GetPrimaryDisplay(), &display))
             return false;
@@ -45,13 +53,22 @@ class SplashWindow
                                          SDL_WINDOW_UTILITY | SDL_WINDOW_NOT_FOCUSABLE);
         if (!window)
             return false;
-        id = SDL_GetWindowID(window);
-        SDL_SetWindowPosition(window, display.x + (display.w-w)/2, display.y + (display.h-h)/2);
+        pending.id = SDL_GetWindowID(window);
+        if (!pending.id)
+        {
+            SDL_DestroyWindow(window);
+            return false;
+        }
+        if (!SDL_SetWindowPosition(window, display.x + (display.w - w) / 2, display.y + (display.h - h) / 2))
+            return false;
         auto *surface = SDL_GetWindowSurface(window);
         if (!surface || !SDL_BlitSurfaceScaled(&image, nullptr, surface, nullptr, SDL_SCALEMODE_LINEAR))
             return false;
-        SDL_UpdateWindowSurface(window);
-        return SDL_ShowWindow(window) && SDL_UpdateWindowSurface(window);
+        if (!SDL_UpdateWindowSurface(window) || !SDL_ShowWindow(window) || !SDL_UpdateWindowSurface(window))
+            return false;
+        id = std::exchange(pending.id, 0);
+        video = std::exchange(pending.video, false);
+        return true;
     }
     void close()
     {
@@ -175,7 +192,13 @@ struct ToolbarLayout
         {
             if (labels && !bar.labels)
                 continue;
-            float width = labels ? textWidth : 33.f;
+            // The caption sits inside the button's two 1dp borders.
+            constexpr float iconWidth = 31.f;
+            constexpr float buttonWidth = iconWidth + 2.f;
+            // At fractional DPI the two borders can round up by one pixel in total.
+            constexpr float captionInset = 2.f, borderRounding = 1.f;
+            const float width = labels ? buttonWidth + captionInset + borderRounding + std::ceil(textWidth)
+                                       : buttonWidth;
             for (int n = 1; n <= count; ++n)
             {
                 int cols = bar.vertical ? n : count - n + 1;
